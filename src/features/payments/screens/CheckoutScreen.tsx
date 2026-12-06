@@ -46,6 +46,7 @@ export function CheckoutScreen({ navigation }: Props) {
               letter={course.letter}
               color={course.thumbColor}
               textColor={course.thumbTextColor}
+              imageUrl={course.imageUrl}
               size={84}
               borderRadius={16}
             />

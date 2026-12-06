@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Image,
   Pressable,
   ScrollView,
   StatusBar,
@@ -36,9 +37,17 @@ export function FacultyProfileScreen({ navigation, route }: Props) {
       >
         <View style={styles.profileTop}>
           <View style={styles.avatar}>
-            <AppText variant="display" color="#181818" style={styles.avatarText}>
-              {teacher.initials}
-            </AppText>
+            {teacher.localPhoto ? (
+              <Image
+                source={teacher.localPhoto}
+                style={styles.avatarImg}
+                resizeMode="cover"
+              />
+            ) : (
+              <AppText variant="display" color="#181818" style={styles.avatarText}>
+                {teacher.initials}
+              </AppText>
+            )}
           </View>
           <AppText variant="screenTitle" color="#181818" style={styles.name}>
             {teacher.name}
@@ -103,6 +112,7 @@ export function FacultyProfileScreen({ navigation, route }: Props) {
               letter={course.letter}
               color={course.thumbColor}
               textColor={course.thumbTextColor}
+              imageUrl={course.imageUrl}
               size={84}
               borderRadius={16}
             />
@@ -177,6 +187,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
+    overflow: 'hidden',
+  },
+  avatarImg: {
+    width: '100%',
+    height: '100%',
   },
   avatarText: {
     fontSize: 28,

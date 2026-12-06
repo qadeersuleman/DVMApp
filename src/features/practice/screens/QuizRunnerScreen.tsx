@@ -39,25 +39,35 @@ const SAMPLE_QUESTIONS = [
 
 export function QuizRunnerScreen({ navigation, route }: Props) {
   const quiz = getQuizById(route.params?.quizId);
+  const questions = quiz.questions.length > 0 ? quiz.questions : SAMPLE_QUESTIONS;
   const [questionIndex, setQuestionIndex] = useState(0);
-  const [selectedOption, setSelectedOption] = useState<number>(1);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
 
-  const currentQuestion = SAMPLE_QUESTIONS[questionIndex % SAMPLE_QUESTIONS.length]!;
-  const displayNumber = questionIndex === 0 ? 7 : questionIndex + 7;
-  const totalQuestions = quiz.questionsCount || 20;
+  const currentQuestion = questions[questionIndex % questions.length]!;
+  const selectedOption = answers[questionIndex] ?? -1;
+  const displayNumber = questionIndex + 1;
+  const totalQuestions = questions.length;
   const percent = Math.min(100, Math.round((displayNumber / totalQuestions) * 100));
 
+  const handleSelectOption = (idx: number) => {
+    setAnswers(prev => ({ ...prev, [questionIndex]: idx }));
+  };
+
   const handleNext = () => {
-    if (questionIndex < SAMPLE_QUESTIONS.length - 1) {
+    if (questionIndex < questions.length - 1) {
       setQuestionIndex(prev => prev + 1);
     } else {
+      const score = questions.reduce(
+        (acc, q, idx) => (answers[idx] === q.correctIdx ? acc + 1 : acc),
+        0,
+      );
       navigation.replace('QuizResult', {
         quizId: quiz.id,
         quizTitle: quiz.title,
-        score: 17,
+        score,
         totalQuestions,
-        wrongCount: 3,
-        timeTaken: '18:42',
+        wrongCount: totalQuestions - score,
+        timeTaken: '04:18',
       });
     }
   };
@@ -107,7 +117,7 @@ export function QuizRunnerScreen({ navigation, route }: Props) {
             return (
               <Pressable
                 key={letter}
-                onPress={() => setSelectedOption(idx)}
+                onPress={() => handleSelectOption(idx)}
                 style={[styles.optionCard, active && styles.optionCardActive]}
               >
                 <View
@@ -148,7 +158,7 @@ export function QuizRunnerScreen({ navigation, route }: Props) {
         </Pressable>
         <Pressable onPress={handleNext} style={styles.nextBtn}>
           <AppText variant="cardTitle" color="#181818" style={styles.bold}>
-            {questionIndex === SAMPLE_QUESTIONS.length - 1 ? 'Submit' : 'Next'}
+            {questionIndex === questions.length - 1 ? 'Submit' : 'Next'}
           </AppText>
         </Pressable>
       </View>

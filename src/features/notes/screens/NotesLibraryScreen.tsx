@@ -18,7 +18,7 @@ import type { RootStackParamList } from '../../../app/navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'NotesLibrary'>;
 
-const NOTE_FILTERS = ['All', 'Mathematics', 'Physics', 'English'];
+const NOTE_FILTERS = ['All', 'Biology', 'STS / JST', 'Physics', 'Chemistry'];
 
 export function NotesLibraryScreen({ navigation }: Props) {
   const [search, setSearch] = useState('');

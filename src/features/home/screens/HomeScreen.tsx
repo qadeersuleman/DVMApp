@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Image,
   Pressable,
   ScrollView,
   StatusBar,
@@ -15,6 +16,7 @@ import { Bell, CheckCircle2, ChevronRight, Search, Star } from 'lucide-react-nat
 import { AppText } from '../../../components/ui/AppText';
 import { CourseThumbnail } from '../../../components/ui/CourseThumbnail';
 import {
+  HERO_COURSE_IMAGE_URL,
   UI_COURSES,
   UI_FACULTY,
   UI_QUIZZES,
@@ -30,7 +32,7 @@ type Props = CompositeScreenProps<
   NativeStackScreenProps<RootStackParamList>
 >;
 
-const HOME_CATEGORIES = ['All', 'Matric', 'FSc', 'ECAT', 'English'];
+const HOME_CATEGORIES = ['All', 'STS', 'Matric', 'FSc', 'English'];
 
 export function HomeScreen({ navigation }: Props) {
   const [search, setSearch] = useState('');
@@ -97,17 +99,23 @@ export function HomeScreen({ navigation }: Props) {
 
         {/* Continue Learning Hero Card */}
         <View style={styles.heroCard}>
-          <View style={styles.heroDecorCircle} />
+          <View style={styles.heroDecorCircle}>
+            <Image
+              source={{ uri: HERO_COURSE_IMAGE_URL }}
+              style={styles.heroDecorImage}
+              resizeMode="cover"
+            />
+          </View>
           <View style={styles.heroBadge}>
             <AppText variant="caption" color="#181818" style={styles.heroBadgeText}>
               Continue learning
             </AppText>
           </View>
           <AppText variant="sectionTitle" color="#FFFFFF" style={styles.heroTitle}>
-            Matric Mathematics
+            STS / IBA Sukkur & JST Batch
           </AppText>
           <AppText variant="bodySmall" color="#B5B5B5" style={styles.heroSub}>
-            Lecture 12: Quadratic equations
+            Lecture 03: Teaching Methodology
           </AppText>
 
           <View style={styles.heroTrack}>
@@ -117,9 +125,9 @@ export function HomeScreen({ navigation }: Props) {
           <Pressable
             onPress={() =>
               navigation.navigate('LessonPlayer', {
-                courseId: 'matric-math',
-                title: 'Lecture 12: Quadratic equations',
-                subtitle: 'Sir Ahmed Raza · Chapter 4',
+                courseId: 'sts-jst-prep',
+                title: 'Lecture #03 - Teaching Methodology',
+                subtitle: 'Sir Dilshad Murtaza · Pedagogy',
                 durationLabel: '24:05',
               })
             }
@@ -195,6 +203,7 @@ export function HomeScreen({ navigation }: Props) {
                 letter={course.letter}
                 color={course.thumbColor}
                 textColor={course.thumbTextColor}
+                imageUrl={course.imageUrl}
                 size={196}
                 height={112}
                 borderRadius={14}
@@ -248,9 +257,17 @@ export function HomeScreen({ navigation }: Props) {
               style={styles.facultyItem}
             >
               <View style={styles.facultyCircle}>
-                <AppText variant="sectionTitle" color="#181818">
-                  {teacher.initials}
-                </AppText>
+                {teacher.localPhoto ? (
+                  <Image
+                    source={teacher.localPhoto}
+                    style={styles.facultyPhoto}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <AppText variant="sectionTitle" color="#181818">
+                    {teacher.initials}
+                  </AppText>
+                )}
               </View>
               <AppText
                 variant="caption"
@@ -384,6 +401,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#F2C52E',
     right: -34,
     top: -26,
+    overflow: 'hidden',
+    borderWidth: 3,
+    borderColor: '#F2C52E',
+  },
+  heroDecorImage: {
+    width: '100%',
+    height: '100%',
   },
   heroBadge: {
     alignSelf: 'flex-start',
@@ -517,6 +541,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
+    overflow: 'hidden',
+  },
+  facultyPhoto: {
+    width: '100%',
+    height: '100%',
   },
   facultyName: {
     fontSize: 12,

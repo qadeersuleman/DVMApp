@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Linking,
   Pressable,
   ScrollView,
   StatusBar,
@@ -11,14 +12,22 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Download } from 'lucide-react-native';
 import { AppText } from '../../../components/ui/AppText';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { getNoteById } from '../../../data/mock/uiScreensData';
 import type { RootStackParamList } from '../../../app/navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'NotesViewer'>;
 
 export function NotesViewerScreen({ navigation, route }: Props) {
-  const title = route.params?.title || 'Chapter 4 notes';
-  const [page, setPage] = useState(3);
-  const totalPages = 14;
+  const note = getNoteById(route.params?.noteId);
+  const title = route.params?.title || note.title;
+  const [page, setPage] = useState(1);
+  const totalPages = note.pagesCount || 14;
+
+  const handleOpenDownload = () => {
+    if (note.downloadUrl && note.downloadUrl !== '#') {
+      Linking.openURL(note.downloadUrl);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -27,7 +36,7 @@ export function NotesViewerScreen({ navigation, route }: Props) {
         title={title}
         onBack={() => navigation.goBack()}
         rightElement={
-          <Pressable hitSlop={10} style={styles.downloadBtn}>
+          <Pressable onPress={handleOpenDownload} hitSlop={10} style={styles.downloadBtn}>
             <Download size={20} color="#181818" />
           </Pressable>
         }
@@ -39,37 +48,28 @@ export function NotesViewerScreen({ navigation, route }: Props) {
       >
         <View style={styles.docCard}>
           <AppText variant="sectionTitle" color="#181818" style={styles.docTitle}>
-            Quadratic equations
+            {note.title}
           </AppText>
           <AppText variant="caption" color="#737373" style={styles.pageLabel}>
-            Page {page} of {totalPages}
+            Page {page} of {totalPages} · {note.size}
           </AppText>
 
-          <AppText variant="body" color="#181818" style={styles.paragraph}>
-            An equation of the form{' '}
-            <AppText variant="body" color="#181818" style={styles.bold}>
-              ax² + bx + c = 0
-            </AppText>{' '}
-            is called a quadratic equation.
-          </AppText>
-
-          <View style={styles.formulaBox}>
-            <AppText variant="bodyMedium" color="#181818">
-              <AppText variant="bodyMedium" color="#181818" style={styles.bold}>
-                Formula:{' '}
+          {note.sindhiTitle ? (
+            <View style={styles.formulaBox}>
+              <AppText variant="bodyMedium" color="#181818">
+                {note.sindhiTitle}
               </AppText>
-              x = (−b ± √(b² − 4ac)) / 2a
-            </AppText>
-          </View>
+            </View>
+          ) : null}
 
           <AppText variant="body" color="#181818" style={styles.paragraph}>
-            Example 1: Solve x² − 5x + 6 = 0. Factorise to get (x − 2)(x − 3) = 0, so x = 2 or x = 3.
+            {note.description}
           </AppText>
 
           <View style={styles.diagramPlaceholder} />
 
           <AppText variant="body" color="#181818" style={styles.paragraph}>
-            Note that the discriminant tells us the nature of the roots. If it is positive there are two real roots.
+            Tap the download icon at the top right to open the complete STBB PDF / diagram from Google Drive.
           </AppText>
         </View>
       </ScrollView>

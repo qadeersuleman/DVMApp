@@ -26,7 +26,7 @@ type Props = CompositeScreenProps<
   NativeStackScreenProps<RootStackParamList>
 >;
 
-const FILTER_CATEGORIES = ['All', 'Matric', 'FSc', 'ECAT', 'English'];
+const FILTER_CATEGORIES = ['All', 'STS', 'Matric', 'FSc', 'English'];
 
 export function LearnScreen({ navigation, route }: Props) {
   const [search, setSearch] = useState('');
@@ -126,6 +126,7 @@ export function LearnScreen({ navigation, route }: Props) {
               letter={item.letter}
               color={item.thumbColor}
               textColor={item.thumbTextColor}
+              imageUrl={item.imageUrl}
               size={92}
               borderRadius={16}
             />

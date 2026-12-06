@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Image,
   Pressable,
   ScrollView,
   StatusBar,
@@ -95,9 +96,17 @@ export function CourseDetailScreen({ navigation, route }: Props) {
             style={styles.teacherCard}
           >
             <View style={styles.teacherAvatar}>
-              <AppText variant="cardTitle" color="#181818" style={styles.bold}>
-                {teacher.initials}
-              </AppText>
+              {teacher.localPhoto ? (
+                <Image
+                  source={teacher.localPhoto}
+                  style={styles.teacherAvatarImg}
+                  resizeMode="cover"
+                />
+              ) : (
+                <AppText variant="cardTitle" color="#181818" style={styles.bold}>
+                  {teacher.initials}
+                </AppText>
+              )}
             </View>
             <View style={styles.teacherInfo}>
               <AppText variant="cardTitle" color="#181818">
@@ -320,6 +329,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#F2C52E',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  teacherAvatarImg: {
+    width: '100%',
+    height: '100%',
   },
   teacherInfo: {
     flex: 1,

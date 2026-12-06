@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   FlatList,
+  Image,
   Pressable,
   StatusBar,
   StyleSheet,
@@ -59,9 +60,17 @@ export function FacultyListScreen({ navigation }: Props) {
             style={styles.card}
           >
             <View style={styles.avatar}>
-              <AppText variant="sectionTitle" color="#181818">
-                {item.initials}
-              </AppText>
+              {item.localPhoto ? (
+                <Image
+                  source={item.localPhoto}
+                  style={styles.avatarImg}
+                  resizeMode="cover"
+                />
+              ) : (
+                <AppText variant="sectionTitle" color="#181818">
+                  {item.initials}
+                </AppText>
+              )}
             </View>
             <View style={styles.body}>
               <AppText variant="cardTitle" color="#181818">
@@ -132,6 +141,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#F2C52E',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImg: {
+    width: '100%',
+    height: '100%',
   },
   body: {
     flex: 1,

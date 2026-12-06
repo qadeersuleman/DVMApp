@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  Linking,
   Pressable,
   ScrollView,
   StatusBar,
@@ -10,24 +11,50 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ChevronLeft, FileText, Pause, Play } from 'lucide-react-native';
 import { AppText } from '../../../components/ui/AppText';
+import {
+  fetchYouTubeVideosFromWeb,
+  type WebVideoItem,
+} from '../../../core/api/dreamAcademyApi';
+import { getCourseById } from '../../../data/mock/uiScreensData';
 import type { RootStackParamList } from '../../../app/navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LessonPlayer'>;
 
-const LECTURE_ITEMS = [
-  { id: 'l1', title: 'Real numbers', meta: '18:40', type: 'doc' as const, playing: false },
-  { id: 'l2', title: 'Factorisation', meta: '21:30', type: 'doc' as const, playing: false },
-  { id: 'l3', title: 'Quadratic equations', meta: '24:05', type: 'play' as const, playing: true },
-  { id: 'l4', title: 'Practice session 1', meta: '32:10', type: 'doc' as const, playing: false },
-  { id: 'l5', title: 'Chapter 4 notes (PDF)', meta: '1.2 MB', type: 'pdf' as const, playing: false },
-];
-
 export function LessonPlayerScreen({ navigation, route }: Props) {
-  const title = route.params?.title || 'Lecture 12: Quadratic equations';
-  const subtitle = route.params?.subtitle || 'Sir Ahmed Raza · Chapter 4';
+  const course = getCourseById(route.params?.courseId);
+  const title = route.params?.title || course.chapters[0]?.title || 'Lecture #03 - Teaching Methodology';
+  const subtitle = route.params?.subtitle || `${course.teacherName} · ${course.category}`;
   const durationLabel = route.params?.durationLabel || '24:05';
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeTab, setActiveTab] = useState<'Lectures' | 'Notes' | 'Q&A'>('Lectures');
+  const [webVideos, setWebVideos] = useState<WebVideoItem[]>([]);
+
+  useEffect(() => {
+    fetchYouTubeVideosFromWeb().then(videos => {
+      if (videos.length > 0) {
+        setWebVideos(videos.slice(0, 6));
+      }
+    });
+  }, []);
+
+  const lectureRows =
+    webVideos.length > 0
+      ? webVideos.map((v, idx) => ({
+          id: v.id,
+          title: v.title,
+          meta: v.category,
+          type: idx === 0 ? ('play' as const) : ('doc' as const),
+          playing: idx === 0,
+          videoId: v.id,
+        }))
+      : course.chapters.map((c, idx) => ({
+          id: c.id,
+          title: c.title,
+          meta: c.duration,
+          type: c.status === 'current' || idx === 0 ? ('play' as const) : ('doc' as const),
+          playing: c.status === 'current',
+          videoId: c.videoId,
+        }));
 
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.safe}>
@@ -102,19 +129,17 @@ export function LessonPlayerScreen({ navigation, route }: Props) {
 
         {activeTab === 'Lectures' ? (
           <View style={styles.card}>
-            {LECTURE_ITEMS.map((item, idx) => (
+            {lectureRows.map((item, idx) => (
               <Pressable
                 key={item.id}
                 onPress={() => {
-                  if (item.type === 'pdf') {
-                    navigation.navigate('NotesViewer', {
-                      title: 'Chapter 4 notes',
-                    });
+                  if (item.videoId) {
+                    Linking.openURL(`https://www.youtube.com/watch?v=${item.videoId}`);
                   }
                 }}
                 style={[
                   styles.row,
-                  idx < LECTURE_ITEMS.length - 1 && styles.rowDivider,
+                  idx < lectureRows.length - 1 && styles.rowDivider,
                 ]}
               >
                 <View style={styles.iconBox}>

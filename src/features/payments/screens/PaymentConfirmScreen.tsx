@@ -11,6 +11,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppText } from '../../../components/ui/AppText';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { submitEnrollmentToSupabase } from '../../../core/api/dreamAcademyApi';
+import { UI_USER } from '../../../data/mock/uiScreensData';
 import type { RootStackParamList } from '../../../app/navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PaymentConfirm'>;
@@ -105,15 +107,24 @@ export function PaymentConfirmScreen({ navigation, route }: Props) {
 
       <View style={styles.footer}>
         <Pressable
-          onPress={() =>
+          onPress={() => {
+            submitEnrollmentToSupabase({
+              dvm_name: UI_USER.name,
+              dvm_phone: phone,
+              dvm_district: UI_USER.city,
+              dvm_course_id: courseTitles[0] || 'sts-jst-prep',
+              dvm_course_title: courseTitles.join(', '),
+              dvm_price: `Rs ${totalAmount.toLocaleString()}`,
+              dvm_instructor: 'Sir Dilshad Murtaza',
+            });
             navigation.replace('PaymentSuccess', {
               method,
               totalAmount,
               transactionId: isJazz ? 'JC8274915530' : 'EP9102847712',
               dateLabel: '07 Dec 2026, 10:42 AM',
               courseCount: courseTitles.length,
-            })
-          }
+            });
+          }}
           style={styles.confirmBtn}
         >
           <AppText variant="cardTitle" color="#181818" style={styles.bold}>

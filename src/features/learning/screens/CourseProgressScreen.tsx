@@ -41,6 +41,7 @@ export function CourseProgressScreen({ navigation, route }: Props) {
             letter={course.letter}
             color={course.thumbColor}
             textColor={course.thumbTextColor}
+            imageUrl={course.imageUrl}
             size={76}
             borderRadius={16}
           />
