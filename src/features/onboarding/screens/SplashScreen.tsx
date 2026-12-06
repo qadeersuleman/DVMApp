@@ -1,14 +1,8 @@
 import React, { useEffect } from 'react';
 import { Image, Pressable, StatusBar, StyleSheet, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppText } from '../../../components/ui/AppText';
 import { useAppStore } from '../../../core/state/appStore';
-import { palette } from '../../../core/theme/tokens';
 import type { RootStackParamList } from '../../../app/navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
@@ -19,62 +13,48 @@ export function SplashScreen({ navigation }: Props) {
   );
   const session = useAppStore(state => state.session);
 
-  const logoScale = useSharedValue(0.92);
-  const logoOpacity = useSharedValue(0);
-
-  useEffect(() => {
-    logoScale.value = withTiming(1, { duration: 420 });
-    logoOpacity.value = withTiming(1, { duration: 380 });
-
-    const timer = setTimeout(() => {
-      if (session) {
-        navigation.replace('MainTabs', { screen: 'HomeTab' });
-      } else if (!hasCompletedOnboarding) {
-        navigation.replace('Onboarding');
-      } else {
-        navigation.replace('Welcome');
-      }
-    }, 950);
-
-    return () => clearTimeout(timer);
-  }, [hasCompletedOnboarding, logoOpacity, logoScale, navigation, session]);
-
-  const animStyle = useAnimatedStyle(() => ({
-    opacity: logoOpacity.value,
-    transform: [{ scale: logoScale.value }],
-  }));
-
-  const handleSkip = () => {
+  const navigateNext = () => {
     if (session) {
       navigation.replace('MainTabs', { screen: 'HomeTab' });
     } else if (!hasCompletedOnboarding) {
       navigation.replace('Onboarding');
     } else {
-      navigation.replace('Welcome');
+      navigation.replace('Login');
     }
   };
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      navigateNext();
+    }, 1100);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <Pressable
-      onPress={handleSkip}
-      accessibilityLabel="Dreams Virtual Academy splash screen. Tap to continue."
+      onPress={navigateNext}
+      accessibilityLabel="Dreams Virtual Academy splash screen"
       style={styles.container}
     >
-      <StatusBar barStyle="light-content" />
-      <Animated.View style={[styles.center, animStyle]}>
-        <View style={styles.logoCard}>
-          <Image
-            source={require('../../../assets/images/dreams-logo.png')}
-            style={styles.logo}
-            resizeMode="contain"
-            accessibilityLabel="Dreams Virtual Academy logo"
-          />
-        </View>
-        <View style={styles.goldBar} />
-        <AppText variant="caption" color="#B5B5B5" style={styles.tagline}>
-          STBB • STS / IBA Sukkur • JST / PST
+      <StatusBar barStyle="dark-content" />
+      <View style={styles.center}>
+        <Image
+          source={require('../../../assets/images/dreams-logo.png')}
+          style={styles.logo}
+          resizeMode="contain"
+          accessibilityLabel="Dreams Virtual Academy logo"
+        />
+        <AppText variant="body" color="#6E6E6E" style={styles.tagline}>
+          Learn anywhere. Succeed everywhere.
         </AppText>
-      </Animated.View>
+      </View>
+
+      <View style={styles.dotsRow}>
+        <View style={[styles.dot, styles.dotActive]} />
+        <View style={styles.dot} />
+        <View style={styles.dot} />
+      </View>
     </Pressable>
   );
 }
@@ -82,35 +62,39 @@ export function SplashScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.brand.black,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 56,
     paddingHorizontal: 24,
   },
   center: {
+    flex: 1,
     alignItems: 'center',
-  },
-  logoCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    paddingHorizontal: 22,
-    paddingVertical: 14,
-    borderWidth: 2,
-    borderColor: palette.brand.gold,
+    justifyContent: 'center',
   },
   logo: {
-    width: 220,
-    height: 76,
-  },
-  goldBar: {
-    width: 48,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: palette.brand.gold,
-    marginTop: 22,
-    marginBottom: 12,
+    width: 280,
+    height: 98,
+    marginBottom: 14,
   },
   tagline: {
-    letterSpacing: 0.6,
+    fontSize: 15,
+    letterSpacing: 0.1,
+  },
+  dotsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#D4D4D4',
+  },
+  dotActive: {
+    width: 26,
+    backgroundColor: '#F2C52E',
   },
 });

@@ -1,226 +1,237 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react-native';
-import { useTheme } from '../../../app/providers/ThemeProvider';
-import type { RootStackParamList } from '../../../app/navigation/types';
-import { AppInput } from '../../../components/ui/AppInput';
+import { Check, ChevronDown, ChevronLeft } from 'lucide-react-native';
 import { AppText } from '../../../components/ui/AppText';
-import { useAppStore } from '../../../core/state/appStore';
-import { palette } from '../../../core/theme/tokens';
-import { AuthWaveLayout } from '../components/AuthWaveLayout';
+import type { RootStackParamList } from '../../../app/navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Register'>;
 
+const LEVELS = [
+  'Matric (9th / 10th)',
+  'FSc Pre-Medical',
+  'FSc Pre-Engineering',
+  'ECAT / Entry Test',
+  'English Spoken',
+];
+
 export function RegisterScreen({ navigation }: Props) {
-  const theme = useTheme();
-  const signIn = useAppStore(state => state.signIn);
-
   const [fullName, setFullName] = useState('');
-  const [identifier, setIdentifier] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [levelIdx, setLevelIdx] = useState<number | null>(null);
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [error, setError] = useState<string | undefined>();
+  const [agreed, setAgreed] = useState(true);
 
-  const primaryBg = theme.isDark ? palette.brand.gold : palette.brand.black;
-  const primaryText = theme.isDark ? palette.brand.black : '#FFFFFF';
-  const iconColor = theme.colors.textSecondary;
+  const cycleLevel = () => {
+    setLevelIdx(prev => (prev === null ? 0 : (prev + 1) % LEVELS.length));
+  };
 
-  const handleRegister = () => {
-    if (!fullName.trim()) {
-      setError('Please enter your full name.');
-      return;
-    }
-    const trimmedIdentifier = identifier.trim();
-    if (!trimmedIdentifier) {
-      setError('Please enter your email or phone number.');
-      return;
-    }
-    if (password.length < 4) {
-      setError('Password must be at least 4 characters.');
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.');
-      return;
-    }
-    setError(undefined);
-    signIn(trimmedIdentifier);
-    navigation.replace('MainTabs', { screen: 'HomeTab' });
+  const handleSendOtp = () => {
+    navigation.navigate('OtpVerification', {
+      phone: phone.trim() || '0300 1234567',
+      fullName: fullName.trim() || 'Ayesha Khan',
+      level: levelIdx !== null ? LEVELS[levelIdx] : 'FSc Pre-Medical',
+    });
   };
 
   return (
-    <AuthWaveLayout
-      title="Create Account"
-      subtitle="Sign up to start your learning journey"
-      onBack={() => navigation.goBack()}
-    >
-      <View style={styles.inputsGroup}>
-        <AppInput
-          value={fullName}
-          onChangeText={text => {
-            setFullName(text);
-            if (error) setError(undefined);
-          }}
-          placeholder="Full Name"
-          autoCapitalize="words"
-          returnKeyType="next"
-          leftIcon={<User size={20} color={iconColor} />}
-          accessibilityLabel="Full Name"
-        />
-
-        <AppInput
-          value={identifier}
-          onChangeText={text => {
-            setIdentifier(text);
-            if (error) setError(undefined);
-          }}
-          placeholder="Email or Phone Number"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          returnKeyType="next"
-          leftIcon={<Mail size={20} color={iconColor} />}
-          accessibilityLabel="Email or Phone Number"
-        />
-
-        <AppInput
-          value={password}
-          onChangeText={text => {
-            setPassword(text);
-            if (error) setError(undefined);
-          }}
-          placeholder="Password"
-          secureTextEntry={!showPassword}
-          autoCapitalize="none"
-          returnKeyType="next"
-          leftIcon={<Lock size={20} color={iconColor} />}
-          rightElement={
-            <Pressable
-              onPress={() => setShowPassword(prev => !prev)}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={
-                showPassword ? 'Hide password' : 'Show password'
-              }
-            >
-              {showPassword ? (
-                <Eye size={20} color={iconColor} />
-              ) : (
-                <EyeOff size={20} color={iconColor} />
-              )}
-            </Pressable>
-          }
-          accessibilityLabel="Password"
-        />
-
-        <AppInput
-          value={confirmPassword}
-          onChangeText={text => {
-            setConfirmPassword(text);
-            if (error) setError(undefined);
-          }}
-          placeholder="Confirm Password"
-          secureTextEntry={!showConfirmPassword}
-          autoCapitalize="none"
-          returnKeyType="done"
-          onSubmitEditing={handleRegister}
-          leftIcon={<Lock size={20} color={iconColor} />}
-          rightElement={
-            <Pressable
-              onPress={() => setShowConfirmPassword(prev => !prev)}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={
-                showConfirmPassword
-                  ? 'Hide confirm password'
-                  : 'Show confirm password'
-              }
-            >
-              {showConfirmPassword ? (
-                <Eye size={20} color={iconColor} />
-              ) : (
-                <EyeOff size={20} color={iconColor} />
-              )}
-            </Pressable>
-          }
-          accessibilityLabel="Confirm Password"
-        />
-      </View>
-
-      {error ? (
-        <AppText
-          variant="caption"
-          color={theme.colors.error}
-          align="center"
-          style={styles.errorText}
-        >
-          {error}
-        </AppText>
-      ) : null}
-
-      <Pressable
-        onPress={handleRegister}
-        accessibilityRole="button"
-        accessibilityLabel="Sign Up"
-        style={({ pressed }) => [
-          styles.primaryButton,
-          {
-            backgroundColor: primaryBg,
-            opacity: pressed ? 0.9 : 1,
-          },
-        ]}
+    <SafeAreaView style={styles.safe}>
+      <StatusBar barStyle="dark-content" />
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <AppText variant="cardTitle" color={primaryText}>
-          Sign Up
-        </AppText>
-      </Pressable>
-
-      <View style={styles.footerRow}>
-        <AppText variant="bodySmall" color={theme.colors.textSecondary}>
-          Already have an account?{' '}
-        </AppText>
-        <Pressable
-          onPress={() => navigation.navigate('Login')}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Login"
-        >
-          <AppText
-            variant="bodySmall"
-            color={palette.brand.goldDeep}
-            style={styles.linkText}
+        <View style={styles.headerRow}>
+          <Pressable
+            onPress={() => navigation.goBack()}
+            hitSlop={10}
+            style={styles.backIcon}
           >
-            Login
+            <ChevronLeft size={22} color="#181818" strokeWidth={2.2} />
+          </Pressable>
+          <AppText variant="sectionTitle" color="#181818" style={styles.headerTitle}>
+            Create account
+          </AppText>
+        </View>
+
+        <AppText variant="body" color="#6E6E6E" style={styles.subtitle}>
+          Join Dreams Virtual Academy in a minute.
+        </AppText>
+
+        <View style={styles.inputBox}>
+          <TextInput
+            value={fullName}
+            onChangeText={setFullName}
+            placeholder="Full name"
+            placeholderTextColor="#8E8E8E"
+            style={styles.input}
+          />
+        </View>
+
+        <View style={styles.inputBox}>
+          <TextInput
+            value={phone}
+            onChangeText={setPhone}
+            placeholder="Mobile number"
+            placeholderTextColor="#8E8E8E"
+            keyboardType="phone-pad"
+            style={styles.input}
+          />
+        </View>
+
+        <View style={styles.inputBox}>
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            placeholder="Email (optional)"
+            placeholderTextColor="#8E8E8E"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            style={styles.input}
+          />
+        </View>
+
+        <Pressable onPress={cycleLevel} style={styles.inputBox}>
+          <AppText
+            variant="body"
+            color={levelIdx !== null ? '#181818' : '#8E8E8E'}
+            style={styles.selectText}
+          >
+            {levelIdx !== null ? LEVELS[levelIdx] : 'Class / Level'}
+          </AppText>
+          <ChevronDown size={18} color="#8E8E8E" />
+        </Pressable>
+
+        <View style={styles.inputBox}>
+          <TextInput
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Password"
+            placeholderTextColor="#8E8E8E"
+            secureTextEntry
+            style={styles.input}
+          />
+        </View>
+
+        <Pressable
+          onPress={() => setAgreed(prev => !prev)}
+          style={styles.termsRow}
+        >
+          <View style={[styles.checkbox, agreed && styles.checkboxChecked]}>
+            {agreed ? <Check size={14} color="#181818" strokeWidth={3} /> : null}
+          </View>
+          <AppText variant="bodySmall" color="#4A4A4A" style={styles.termsText}>
+            I agree to Terms and Privacy Policy
           </AppText>
         </Pressable>
-      </View>
-    </AuthWaveLayout>
+
+        <Pressable
+          onPress={handleSendOtp}
+          style={({ pressed }) => [
+            styles.primaryBtn,
+            pressed && { opacity: 0.9 },
+          ]}
+        >
+          <AppText variant="cardTitle" color="#181818" style={styles.btnText}>
+            Send OTP
+          </AppText>
+        </Pressable>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  inputsGroup: {
-    gap: 14,
+  safe: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
   },
-  errorText: {
-    marginTop: 10,
+  scroll: {
+    flexGrow: 1,
+    paddingHorizontal: 22,
+    paddingTop: 14,
+    paddingBottom: 32,
   },
-  primaryButton: {
-    height: 50,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 18,
-  },
-  footerRow: {
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 22,
+    marginBottom: 16,
   },
-  linkText: {
-    fontWeight: '700',
+  backIcon: {
+    paddingRight: 10,
+    paddingVertical: 4,
+  },
+  headerTitle: {
+    fontSize: 20,
+  },
+  subtitle: {
+    fontSize: 15,
+    marginBottom: 24,
+  },
+  inputBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#E6E6E6',
+    borderRadius: 16,
+    height: 54,
+    paddingHorizontal: 16,
+    marginBottom: 14,
+    backgroundColor: '#FFFFFF',
+  },
+  input: {
+    flex: 1,
+    fontFamily: 'Manrope-Medium',
+    fontSize: 15,
+    color: '#181818',
+    paddingVertical: 0,
+  },
+  selectText: {
+    fontSize: 15,
+  },
+  termsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+    marginBottom: 26,
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: '#D4D4D4',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  checkboxChecked: {
+    backgroundColor: '#F2C52E',
+    borderColor: '#F2C52E',
+  },
+  termsText: {
+    fontSize: 14,
+  },
+  primaryBtn: {
+    backgroundColor: '#F2C52E',
+    height: 54,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnText: {
+    fontSize: 16,
+    fontFamily: 'Manrope-Bold',
   },
 });

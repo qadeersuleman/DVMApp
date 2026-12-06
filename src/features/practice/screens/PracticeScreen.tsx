@@ -1,277 +1,189 @@
-import React, { useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
-import { useQuery } from '@tanstack/react-query';
-import type { CompositeScreenProps } from '@react-navigation/native';
+import React, { useState } from 'react';
+import {
+  FlatList,
+  Pressable,
+  StatusBar,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ClipboardCheck, Clock3, Lock, PlayCircle } from 'lucide-react-native';
+import { CheckCircle2 } from 'lucide-react-native';
+import { AppText } from '../../../components/ui/AppText';
+import { UI_QUIZZES } from '../../../data/mock/uiScreensData';
 import type {
   MainTabParamList,
-  PracticeSectionTab,
   RootStackParamList,
 } from '../../../app/navigation/types';
-import { useTheme } from '../../../app/providers/ThemeProvider';
-import {
-  EmptyState,
-  ErrorState,
-  Skeleton,
-} from '../../../components/feedback/FeedbackStates';
-import { AppScreen } from '../../../components/layout/AppScreen';
-import { AppText } from '../../../components/ui/AppText';
-import { normalizeError } from '../../../core/errors/appError';
-import { practiceRepository } from '../../../data/mock/mockRepositories';
-import { queryKeys } from '../../../data/queryKeys';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'PracticeTab'>,
   NativeStackScreenProps<RootStackParamList>
 >;
 
-export function PracticeScreen({ navigation, route }: Props) {
-  const theme = useTheme();
-  const [section, setSection] = useState<PracticeSectionTab>(
-    route.params?.initialSection ?? 'quizzes',
-  );
-
-  useEffect(() => {
-    if (route.params?.initialSection) {
-      setSection(route.params.initialSection);
-    }
-  }, [route.params?.initialSection]);
-
-  const kind = section === 'quizzes' ? 'daily_quiz' : 'mock_test';
-
-  const assessmentsQuery = useQuery({
-    queryKey: queryKeys.practice.list(kind),
-    queryFn: () => practiceRepository.listAssessments(kind),
-  });
+export function PracticeScreen({ navigation }: Props) {
+  const [tab, setTab] = useState<'upcoming' | 'completed'>('upcoming');
+  const filtered = UI_QUIZZES.filter(q => q.status === tab);
 
   return (
-    <AppScreen padded={false}>
-      <View style={styles.topArea}>
-        <AppText variant="screenTitle" style={styles.title}>
-          Practice
-        </AppText>
-        <AppText variant="bodySmall" muted style={styles.subtitle}>
-          Test your STBB, English, and STS / JST readiness with instant review.
-        </AppText>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
+      <StatusBar barStyle="dark-content" />
 
-        <View
-          style={[
-            styles.segmentWrap,
-            {
-              backgroundColor: theme.colors.surfaceElevated,
-              borderColor: theme.colors.border,
-              borderRadius: theme.radius.md,
-            },
-          ]}
-        >
-          {(
-            [
-              { key: 'quizzes', label: 'Daily Quizzes' },
-              { key: 'tests', label: 'Mock Tests' },
-            ] as const
-          ).map(tab => {
-            const active = section === tab.key;
-            return (
+      <FlatList
+        data={filtered}
+        keyExtractor={item => item.id}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={
+          <View>
+            <AppText variant="screenTitle" color="#181818" style={styles.title}>
+              Quizzes
+            </AppText>
+
+            <View style={styles.tabsRow}>
               <Pressable
-                key={tab.key}
-                onPress={() => setSection(tab.key)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
+                onPress={() => setTab('upcoming')}
                 style={[
-                  styles.segmentBtn,
-                  {
-                    backgroundColor: active
-                      ? theme.colors.brandBlack
-                      : 'transparent',
-                    borderRadius: theme.radius.sm,
-                  },
+                  styles.tabPill,
+                  tab === 'upcoming' && styles.tabPillActive,
                 ]}
               >
                 <AppText
-                  variant="label"
-                  color={active ? theme.colors.primary : theme.colors.muted}
+                  variant="bodySmall"
+                  color={tab === 'upcoming' ? '#FFFFFF' : '#181818'}
+                  style={styles.tabText}
                 >
-                  {tab.label}
+                  Upcoming
                 </AppText>
               </Pressable>
-            );
-          })}
-        </View>
-      </View>
-
-      {assessmentsQuery.isLoading ? (
-        <View style={styles.listPad}>
-          <Skeleton height={130} borderRadius={16} />
-          <Skeleton height={130} borderRadius={16} />
-        </View>
-      ) : assessmentsQuery.isError ? (
-        <View style={styles.listPad}>
-          <ErrorState
-            message={normalizeError(assessmentsQuery.error).message}
-            onRetry={() => assessmentsQuery.refetch()}
-          />
-        </View>
-      ) : (
-        <FlatList
-          data={assessmentsQuery.data ?? []}
-          keyExtractor={item => item.id}
-          contentContainerStyle={styles.listPad}
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            <EmptyState
-              title="No assessments here yet"
-              description="Check back soon for new quizzes and mock tests."
-            />
-          }
-          renderItem={({ item }) => (
-            <Pressable
-              onPress={() =>
-                navigation.navigate('QuizRunner', { quizId: item.id })
-              }
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.card,
-                {
-                  backgroundColor: pressed
-                    ? theme.colors.surfaceElevated
-                    : theme.colors.surface,
-                  borderColor: theme.colors.border,
-                  borderRadius: theme.radius.md,
-                },
-              ]}
-            >
-              <View style={styles.cardHeader}>
-                <View
-                  style={[
-                    styles.catPill,
-                    {
-                      backgroundColor: theme.colors.primarySoft,
-                      borderRadius: theme.radius.pill,
-                    },
-                  ]}
+              <Pressable
+                onPress={() => setTab('completed')}
+                style={[
+                  styles.tabPill,
+                  tab === 'completed' && styles.tabPillActive,
+                ]}
+              >
+                <AppText
+                  variant="bodySmall"
+                  color={tab === 'completed' ? '#FFFFFF' : '#181818'}
+                  style={styles.tabText}
                 >
-                  <AppText variant="caption" color={theme.colors.primaryDeep}>
-                    {item.category}
-                  </AppText>
-                </View>
-                <View style={styles.accessRow}>
-                  {item.guestAllowed ? (
-                    <PlayCircle size={15} color={theme.colors.success} />
-                  ) : (
-                    <Lock size={15} color={theme.colors.warning} />
-                  )}
-                  <AppText
-                    variant="caption"
-                    color={
-                      item.guestAllowed
-                        ? theme.colors.success
-                        : theme.colors.warning
-                    }
-                    style={styles.accessText}
-                  >
-                    {item.guestAllowed ? 'Guest Open' : 'Enrolled Only'}
-                  </AppText>
-                </View>
-              </View>
-
-              <AppText variant="cardTitle" style={styles.cardTitle}>
+                  Completed
+                </AppText>
+              </Pressable>
+            </View>
+          </View>
+        }
+        renderItem={({ item }) => (
+          <Pressable
+            onPress={() =>
+              tab === 'completed'
+                ? navigation.navigate('QuizResult', {
+                    quizId: item.id,
+                    quizTitle: item.title,
+                    score: item.score || 17,
+                    totalQuestions: item.questionsCount,
+                    wrongCount: item.questionsCount - (item.score || 17),
+                    timeTaken: item.timeTaken || '18:42',
+                  })
+                : navigation.navigate('QuizRunner', { quizId: item.id })
+            }
+            style={styles.card}
+          >
+            <View style={styles.iconBox}>
+              <CheckCircle2 size={24} color="#181818" strokeWidth={2} />
+            </View>
+            <View style={styles.body}>
+              <AppText variant="cardTitle" color="#181818">
                 {item.title}
               </AppText>
-              <AppText variant="bodySmall" muted>
-                {item.targetExam}
+              <AppText variant="caption" color="#737373" style={styles.meta}>
+                {item.questionsCount} questions · {item.durationMinutes} min
               </AppText>
-
-              <View style={styles.metaFooter}>
-                <View style={styles.metaItem}>
-                  <ClipboardCheck size={14} color={theme.colors.muted} />
-                  <AppText variant="caption" muted style={styles.metaText}>
-                    {item.questionCount} MCQs
-                  </AppText>
-                </View>
-                <View style={styles.metaItem}>
-                  <Clock3 size={14} color={theme.colors.muted} />
-                  <AppText variant="caption" muted style={styles.metaText}>
-                    {item.durationMinutes
-                      ? `${item.durationMinutes} min`
-                      : 'Untimed'}
-                  </AppText>
-                </View>
-              </View>
-            </Pressable>
-          )}
-        />
-      )}
-    </AppScreen>
+            </View>
+            <View style={styles.badge}>
+              <AppText variant="caption" color="#181818" style={styles.badgeText}>
+                {item.scheduleBadge}
+              </AppText>
+            </View>
+          </Pressable>
+        )}
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  topArea: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
+  safe: {
+    flex: 1,
+    backgroundColor: '#FAFAFA',
+  },
+  listContent: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 24,
   },
   title: {
-    marginBottom: 4,
+    fontSize: 26,
+    marginBottom: 16,
   },
-  subtitle: {
-    marginBottom: 14,
-  },
-  segmentWrap: {
+  tabsRow: {
     flexDirection: 'row',
-    borderWidth: 1,
-    padding: 4,
-    marginBottom: 8,
+    gap: 10,
+    marginBottom: 18,
   },
-  segmentBtn: {
-    flex: 1,
-    minHeight: 38,
+  tabPill: {
+    paddingHorizontal: 22,
+    height: 38,
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EAEAEA',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  listPad: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 28,
-    gap: 12,
+  tabPillActive: {
+    backgroundColor: '#181818',
+    borderColor: '#181818',
+  },
+  tabText: {
+    fontFamily: 'Manrope-SemiBold',
   },
   card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 14,
+    marginBottom: 14,
     borderWidth: 1,
-    padding: 16,
-    marginBottom: 10,
+    borderColor: '#EFEFEF',
+    gap: 14,
   },
-  cardHeader: {
-    flexDirection: 'row',
+  iconBox: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: '#F2C52E',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
+    justifyContent: 'center',
   },
-  catPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+  body: {
+    flex: 1,
   },
-  accessRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  meta: {
+    marginTop: 2,
   },
-  accessText: {
-    marginLeft: 5,
+  badge: {
+    backgroundColor: '#FDF4D0',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
   },
-  cardTitle: {
-    marginBottom: 4,
-  },
-  metaFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    marginTop: 12,
-  },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  metaText: {
-    marginLeft: 5,
+  badgeText: {
+    fontFamily: 'Manrope-SemiBold',
+    fontSize: 12,
   },
 });

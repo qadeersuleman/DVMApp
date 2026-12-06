@@ -1,17 +1,17 @@
 import React, { useRef, useState } from 'react';
 import {
   FlatList,
+  Image,
   Pressable,
+  StatusBar,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { BookOpen, ClipboardCheck, GraduationCap } from 'lucide-react-native';
-import { AppScreen } from '../../../components/layout/AppScreen';
-import { AppButton } from '../../../components/ui/AppButton';
+import { BarChart2, BookOpen, CheckCircle2 } from 'lucide-react-native';
 import { AppText } from '../../../components/ui/AppText';
-import { useTheme } from '../../../app/providers/ThemeProvider';
 import type { RootStackParamList } from '../../../app/navigation/types';
 import { useAppStore } from '../../../core/state/appStore';
 
@@ -19,41 +19,36 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Onboarding'>;
 
 interface Slide {
   id: string;
-  badge: string;
   title: string;
   description: string;
-  icon: 'book' | 'cap' | 'quiz';
+  icon: 'book' | 'check' | 'chart';
 }
 
 const SLIDES: Slide[] = [
   {
     id: 'slide-1',
-    badge: 'Sindhi & English',
-    title: 'Learn Science Clearly',
+    title: 'Learn from the best\nteachers',
     description:
-      'STBB-aligned Physics, Chemistry, Biology, Mathematics, and English designed for mobile study.',
+      'Video lectures from experienced faculty for Matric, FSc, ECAT and more.',
     icon: 'book',
   },
   {
     id: 'slide-2',
-    badge: 'Exam Focused',
-    title: 'Prepare for STS, JST & PST',
+    title: 'Notes and quizzes in one\nplace',
     description:
-      'Structured online batches, pedagogy fundamentals, and topic-by-topic guidance for Sindh competitive tests.',
-    icon: 'cap',
+      'Download notes, practice with timed quizzes and see your mistakes.',
+    icon: 'check',
   },
   {
     id: 'slide-3',
-    badge: 'Guest Ready',
-    title: 'Videos, Notes & Daily Quizzes',
+    title: 'Track every step',
     description:
-      'Explore public lectures, revision notes, and daily MCQs right away as a Guest—no account needed to start.',
-    icon: 'quiz',
+      'See your progress, streaks and certificates as you grow.',
+    icon: 'chart',
   },
 ];
 
 export function OnboardingScreen({ navigation }: Props) {
-  const theme = useTheme();
   const { width } = useWindowDimensions();
   const completeOnboarding = useAppStore(state => state.completeOnboarding);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -70,7 +65,7 @@ export function OnboardingScreen({ navigation }: Props) {
 
   const finishOnboarding = () => {
     completeOnboarding();
-    navigation.replace('Welcome');
+    navigation.replace('Login');
   };
 
   const handleNext = () => {
@@ -85,23 +80,27 @@ export function OnboardingScreen({ navigation }: Props) {
   };
 
   const renderIcon = (kind: Slide['icon']) => {
-    const color = theme.colors.primary;
     switch (kind) {
       case 'book':
-        return <BookOpen size={44} color={color} />;
-      case 'cap':
-        return <GraduationCap size={44} color={color} />;
-      case 'quiz':
-        return <ClipboardCheck size={44} color={color} />;
+        return <BookOpen size={68} color="#181818" strokeWidth={2.6} />;
+      case 'check':
+        return <CheckCircle2 size={72} color="#181818" strokeWidth={2.6} />;
+      case 'chart':
+        return <BarChart2 size={72} color="#181818" strokeWidth={2.8} />;
     }
   };
 
   return (
-    <AppScreen padded={false}>
+    <SafeAreaView style={styles.safe}>
+      <StatusBar barStyle="dark-content" />
       <View style={styles.topBar}>
-        <AppText variant="label" color={theme.colors.primaryDeep}>
-          DREAMS VIRTUAL ACADEMY
-        </AppText>
+        <View style={styles.brandMarkCrop}>
+          <Image
+            source={require('../../../assets/images/dreams-logo.png')}
+            style={styles.brandMarkImg}
+            resizeMode="contain"
+          />
+        </View>
         <Pressable
           onPress={finishOnboarding}
           hitSlop={12}
@@ -109,7 +108,7 @@ export function OnboardingScreen({ navigation }: Props) {
           accessibilityLabel="Skip onboarding"
           style={styles.skipBtn}
         >
-          <AppText variant="bodyMedium" muted>
+          <AppText variant="bodyMedium" color="#6E6E6E">
             Skip
           </AppText>
         </Pressable>
@@ -126,50 +125,20 @@ export function OnboardingScreen({ navigation }: Props) {
         viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
         renderItem={({ item }) => (
           <View style={[styles.slide, { width }]}>
-            <View
-              style={[
-                styles.heroBox,
-                {
-                  backgroundColor: theme.colors.brandBlack,
-                  borderColor: theme.colors.primary,
-                  borderRadius: theme.radius.lg,
-                },
-              ]}
-            >
-              <View
-                style={[
-                  styles.iconRing,
-                  { backgroundColor: theme.colors.brandCharcoal },
-                ]}
-              >
-                {renderIcon(item.icon)}
-              </View>
-              <View
-                style={[
-                  styles.badgePill,
-                  {
-                    backgroundColor: theme.colors.brandCharcoal,
-                    borderRadius: theme.radius.pill,
-                  },
-                ]}
-              >
-                <AppText variant="caption" color={theme.colors.primary}>
-                  {item.badge}
-                </AppText>
+            <View style={styles.illustrationWrap}>
+              <View style={styles.outerRing}>
+                <View style={styles.innerCircle}>{renderIcon(item.icon)}</View>
               </View>
             </View>
 
-            <AppText variant="screenTitle" align="center" style={styles.title}>
-              {item.title}
-            </AppText>
-            <AppText
-              variant="body"
-              muted
-              align="center"
-              style={styles.description}
-            >
-              {item.description}
-            </AppText>
+            <View style={styles.copyWrap}>
+              <AppText variant="display" color="#181818" style={styles.title}>
+                {item.title}
+              </AppText>
+              <AppText variant="body" color="#6E6E6E" style={styles.description}>
+                {item.description}
+              </AppText>
+            </View>
           </View>
         )}
       />
@@ -183,93 +152,128 @@ export function OnboardingScreen({ navigation }: Props) {
                 key={slide.id}
                 style={[
                   styles.dot,
-                  {
-                    width: active ? 24 : 8,
-                    backgroundColor: active
-                      ? theme.colors.primary
-                      : theme.colors.border,
-                  },
+                  active ? styles.dotActive : styles.dotInactive,
                 ]}
               />
             );
           })}
         </View>
 
-        <AppButton
-          label={
-            activeIndex === SLIDES.length - 1 ? 'Get Started' : 'Continue'
-          }
+        <Pressable
           onPress={handleNext}
-          variant="primary"
-          fullWidth
-        />
+          style={({ pressed }) => [
+            styles.nextBtn,
+            pressed && { opacity: 0.9 },
+          ]}
+        >
+          <AppText variant="cardTitle" color="#181818" style={styles.nextBtnText}>
+            {activeIndex === SLIDES.length - 1 ? 'Get started' : 'Next'}
+          </AppText>
+        </Pressable>
       </View>
-    </AppScreen>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingHorizontal: 22,
+    paddingTop: 8,
     paddingBottom: 8,
   },
+  brandMarkCrop: {
+    width: 38,
+    height: 36,
+    overflow: 'hidden',
+  },
+  brandMarkImg: {
+    width: 132,
+    height: 36,
+  },
   skipBtn: {
-    minHeight: 40,
-    minWidth: 48,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 4,
   },
   slide: {
     flex: 1,
     paddingHorizontal: 24,
     justifyContent: 'center',
-    alignItems: 'center',
   },
-  heroBox: {
-    width: '100%',
-    maxWidth: 320,
-    paddingVertical: 38,
-    paddingHorizontal: 24,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    marginBottom: 28,
-  },
-  iconRing: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
+  illustrationWrap: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 18,
+    marginBottom: 40,
   },
-  badgePill: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+  outerRing: {
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: '#FDF4D0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  innerCircle: {
+    width: 232,
+    height: 232,
+    borderRadius: 116,
+    backgroundColor: '#F2C52E',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  copyWrap: {
+    paddingHorizontal: 2,
   },
   title: {
-    marginBottom: 10,
+    fontSize: 28,
+    lineHeight: 35,
+    marginBottom: 12,
   },
   description: {
-    maxWidth: 320,
+    fontSize: 15,
+    lineHeight: 23,
   },
   footer: {
-    paddingHorizontal: 20,
-    paddingBottom: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 24,
+    paddingBottom: 34,
     paddingTop: 12,
   },
   dotsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
+    gap: 8,
   },
   dot: {
     height: 8,
     borderRadius: 4,
-    marginHorizontal: 4,
+  },
+  dotActive: {
+    width: 26,
+    backgroundColor: '#F2C52E',
+  },
+  dotInactive: {
+    width: 8,
+    backgroundColor: '#D4D4D4',
+  },
+  nextBtn: {
+    backgroundColor: '#F2C52E',
+    borderRadius: 16,
+    height: 52,
+    minWidth: 148,
+    paddingHorizontal: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nextBtnText: {
+    fontSize: 16,
   },
 });

@@ -1,216 +1,338 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import type { CompositeScreenProps } from '@react-navigation/native';
+import {
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle } from 'react-native-svg';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Bookmark, ClipboardCheck, HardDrive } from 'lucide-react-native';
+import { Award, CheckCircle2, Clock, Flame } from 'lucide-react-native';
+import { AppText } from '../../../components/ui/AppText';
+import { UI_COURSES } from '../../../data/mock/uiScreensData';
 import type {
   MainTabParamList,
   RootStackParamList,
 } from '../../../app/navigation/types';
-import { useTheme } from '../../../app/providers/ThemeProvider';
-import {
-  EmptyState,
-  GuestGateCard,
-} from '../../../components/feedback/FeedbackStates';
-import { AppScreen } from '../../../components/layout/AppScreen';
-import { AppText } from '../../../components/ui/AppText';
-import { ProgressBar } from '../../../components/ui/ProgressBar';
-import { SectionHeader } from '../../../components/ui/SectionHeader';
-import { useAppStore } from '../../../core/state/appStore';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'ProgressTab'>,
   NativeStackScreenProps<RootStackParamList>
 >;
 
-export function ProgressScreen({ navigation }: Props) {
-  const theme = useTheme();
-  const session = useAppStore(state => state.session);
-  const guestAttempts = useAppStore(state => state.guestQuizAttempts);
-  const guestBookmarks = useAppStore(state => state.guestBookmarks);
+const WEEKLY_HOURS = [
+  { day: 'Mon', height: 42, active: false },
+  { day: 'Tue', height: 68, active: false },
+  { day: 'Wed', height: 52, active: false },
+  { day: 'Thu', height: 92, active: true },
+  { day: 'Fri', height: 34, active: false },
+  { day: 'Sat', height: 62, active: false },
+  { day: 'Sun', height: 26, active: false },
+];
 
-  const isGuest = session?.kind !== 'authenticated';
+export function ProgressScreen({ navigation }: Props) {
+  const ringSize = 92;
+  const strokeWidth = 10;
+  const r = (ringSize - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * r;
+  const dashOffset = circumference * (1 - 0.68);
+
+  const progressCourses = UI_COURSES.slice(0, 3);
 
   return (
-    <AppScreen scroll>
-      <AppText variant="screenTitle" style={styles.title}>
-        My Progress
-      </AppText>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
+      <StatusBar barStyle="dark-content" />
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scroll}
+      >
+        <AppText variant="screenTitle" color="#181818" style={styles.title}>
+          My progress
+        </AppText>
 
-      {isGuest ? (
-        <View
-          style={[
-            styles.localBanner,
-            {
-              backgroundColor: theme.colors.warningSoft,
-              borderRadius: theme.radius.md,
-            },
-          ]}
-        >
-          <HardDrive size={18} color={theme.colors.warning} />
-          <AppText variant="bodySmall" style={styles.localText}>
-            Guest Mode: Results below are stored temporarily on this device only
-            and are not synced to the cloud.
-          </AppText>
+        {/* Dark Overall Completion Card */}
+        <View style={styles.heroCard}>
+          <View>
+            <AppText variant="bodySmall" color="#B5B5B5">
+              Overall completion
+            </AppText>
+            <AppText variant="display" color="#F2C52E" style={styles.heroPct}>
+              68%
+            </AppText>
+            <AppText variant="bodySmall" color="#B5B5B5">
+              3 courses in progress
+            </AppText>
+          </View>
+
+          <View style={styles.ringWrap}>
+            <Svg width={ringSize} height={ringSize}>
+              <Circle
+                cx={ringSize / 2}
+                cy={ringSize / 2}
+                r={r}
+                stroke="#3A3A3E"
+                strokeWidth={strokeWidth}
+                fill="none"
+              />
+              <Circle
+                cx={ringSize / 2}
+                cy={ringSize / 2}
+                r={r}
+                stroke="#F2C52E"
+                strokeWidth={strokeWidth}
+                strokeDasharray={`${circumference}`}
+                strokeDashoffset={dashOffset}
+                strokeLinecap="round"
+                rotation="-90"
+                origin={`${ringSize / 2}, ${ringSize / 2}`}
+                fill="none"
+              />
+            </Svg>
+            <View style={styles.ringCenter}>
+              <Award size={22} color="#F2C52E" />
+            </View>
+          </View>
         </View>
-      ) : null}
 
-      {/* Summary Cards */}
-      <View style={styles.statsRow}>
-        <View
-          style={[
-            styles.statCard,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-              borderRadius: theme.radius.md,
-            },
-          ]}
-        >
-          <ClipboardCheck size={20} color={theme.colors.primaryDeep} />
-          <AppText variant="screenTitle" style={styles.statNum}>
-            {guestAttempts.length}
-          </AppText>
-          <AppText variant="caption" muted>
-            Local Quiz Attempts
-          </AppText>
+        {/* 3 Mini Stat Cards */}
+        <View style={styles.statsRow}>
+          <Pressable
+            onPress={() => navigation.navigate('StreakAttendance')}
+            style={styles.statCard}
+          >
+            <View style={styles.statIconBox}>
+              <Flame size={18} color="#181818" />
+            </View>
+            <AppText variant="sectionTitle" color="#181818">
+              12
+            </AppText>
+            <AppText variant="caption" color="#737373">
+              Day streak
+            </AppText>
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigation.navigate('StreakAttendance')}
+            style={styles.statCard}
+          >
+            <View style={styles.statIconBox}>
+              <Clock size={18} color="#181818" />
+            </View>
+            <AppText variant="sectionTitle" color="#181818">
+              46h
+            </AppText>
+            <AppText variant="caption" color="#737373">
+              Study time
+            </AppText>
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigation.navigate('Certificates')}
+            style={styles.statCard}
+          >
+            <View style={styles.statIconBox}>
+              <CheckCircle2 size={18} color="#181818" />
+            </View>
+            <AppText variant="sectionTitle" color="#181818">
+              82%
+            </AppText>
+            <AppText variant="caption" color="#737373">
+              Avg score
+            </AppText>
+          </Pressable>
         </View>
-        <View
-          style={[
-            styles.statCard,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-              borderRadius: theme.radius.md,
-            },
-          ]}
-        >
-          <Bookmark size={20} color={theme.colors.primaryDeep} />
-          <AppText variant="screenTitle" style={styles.statNum}>
-            {guestBookmarks.length}
-          </AppText>
-          <AppText variant="caption" muted>
-            Saved Batches
-          </AppText>
-        </View>
-      </View>
 
-      <SectionHeader
-        title="Recent Practice Attempts"
-        subtitle={isGuest ? 'Temporary device history' : 'Synced history'}
-        style={styles.sectionHeader}
-      />
-
-      {guestAttempts.length === 0 ? (
-        <EmptyState
-          title="No practice attempts yet"
-          description="Try a Daily Quiz or Sample Mock Test in Practice to see your local score breakdown here."
-          actionLabel="Go to Practice"
-          onActionPress={() =>
-            navigation.navigate('PracticeTab', { initialSection: 'quizzes' })
-          }
-        />
-      ) : (
-        <View style={styles.attemptsList}>
-          {guestAttempts.map(attempt => {
-            const ratio =
-              attempt.score / Math.max(1, attempt.totalQuestions);
-            return (
-              <View
-                key={attempt.id}
-                style={[
-                  styles.attemptCard,
-                  {
-                    backgroundColor: theme.colors.surface,
-                    borderColor: theme.colors.border,
-                    borderRadius: theme.radius.md,
-                  },
-                ]}
-              >
-                <View style={styles.attemptHead}>
-                  <AppText variant="cardTitle" style={styles.attemptTitle}>
-                    {attempt.quizTitle}
-                  </AppText>
-                  <AppText variant="label" color={theme.colors.primaryDeep}>
-                    {attempt.score}/{attempt.totalQuestions}
-                  </AppText>
-                </View>
-                <ProgressBar progress={ratio} height={6} />
-                <AppText variant="caption" muted style={styles.attemptMeta}>
-                  Local-only attempt • {Math.round(ratio * 100)}%
-                </AppText>
+        {/* Weekly Study Hours */}
+        <AppText variant="sectionTitle" color="#181818" style={styles.sectionTitle}>
+          Weekly study hours
+        </AppText>
+        <View style={styles.chartCard}>
+          {WEEKLY_HOURS.map(item => (
+            <View key={item.day} style={styles.barCol}>
+              <View style={styles.barTrack}>
+                <View
+                  style={[
+                    styles.bar,
+                    {
+                      height: item.height,
+                      backgroundColor: item.active ? '#F2C52E' : '#EAECEF',
+                    },
+                  ]}
+                />
               </View>
-            );
-          })}
+              <AppText variant="caption" color="#737373">
+                {item.day}
+              </AppText>
+            </View>
+          ))}
         </View>
-      )}
 
-      {isGuest ? (
-        <View style={styles.gateWrap}>
-          <GuestGateCard
-            title="Sync Progress Across Devices"
-            description="Sign in with Google once Supabase backend is connected to save enrolled courses, bookmarks, and test history."
-            onSignInPress={() => navigation.navigate('Welcome')}
-          />
+        {/* Course Progress */}
+        <View style={styles.sectionHeader}>
+          <AppText variant="sectionTitle" color="#181818">
+            Course progress
+          </AppText>
+          <Pressable
+            onPress={() => navigation.navigate('Certificates')}
+            hitSlop={8}
+          >
+            <AppText variant="bodySmall" color="#9A7400" style={styles.seeAll}>
+              See all
+            </AppText>
+          </Pressable>
         </View>
-      ) : null}
-    </AppScreen>
+
+        {progressCourses.map(course => (
+          <Pressable
+            key={course.id}
+            onPress={() =>
+              navigation.navigate('CourseProgress', { courseId: course.id })
+            }
+            style={styles.courseCard}
+          >
+            <View style={styles.courseHeader}>
+              <AppText variant="cardTitle" color="#181818">
+                {course.title}
+              </AppText>
+              <AppText variant="cardTitle" color="#181818">
+                {course.progressPercent ?? 50}%
+              </AppText>
+            </View>
+            <View style={styles.progressTrack}>
+              <View
+                style={[
+                  styles.progressFill,
+                  { width: `${course.progressPercent ?? 50}%` },
+                ]}
+              />
+            </View>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  title: {
-    marginBottom: 12,
+  safe: {
+    flex: 1,
+    backgroundColor: '#FAFAFA',
   },
-  localBanner: {
-    padding: 12,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+  scroll: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 28,
+  },
+  title: {
+    fontSize: 26,
     marginBottom: 16,
   },
-  localText: {
-    flex: 1,
-    marginLeft: 10,
+  heroCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#181818',
+    borderRadius: 22,
+    padding: 20,
+    marginBottom: 16,
+  },
+  heroPct: {
+    fontSize: 38,
+    lineHeight: 44,
+    marginVertical: 4,
+  },
+  ringWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ringCenter: {
+    position: 'absolute',
   },
   statsRow: {
     flexDirection: 'row',
-    gap: 12,
-    marginBottom: 20,
+    gap: 10,
+    marginBottom: 22,
   },
   statCard: {
     flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 14,
     borderWidth: 1,
-    padding: 16,
+    borderColor: '#EFEFEF',
   },
-  statNum: {
-    marginTop: 8,
-    marginBottom: 2,
+  statIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#FDF4D0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
   },
-  sectionHeader: {
+  sectionTitle: {
+    fontSize: 18,
     marginBottom: 12,
   },
-  attemptsList: {
-    gap: 10,
-  },
-  attemptCard: {
+  chartCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 18,
     borderWidth: 1,
-    padding: 14,
+    borderColor: '#EFEFEF',
+    marginBottom: 22,
+  },
+  barCol: {
+    alignItems: 'center',
     gap: 8,
   },
-  attemptHead: {
+  barTrack: {
+    height: 96,
+    justifyContent: 'flex-end',
+  },
+  bar: {
+    width: 24,
+    borderRadius: 8,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  seeAll: {
+    fontFamily: 'Manrope-SemiBold',
+  },
+  courseCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#EFEFEF',
+    marginBottom: 12,
+  },
+  courseHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    marginBottom: 10,
   },
-  attemptTitle: {
-    flex: 1,
-    paddingRight: 8,
+  progressTrack: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#EFEFEF',
+    overflow: 'hidden',
   },
-  attemptMeta: {
-    marginTop: 2,
-  },
-  gateWrap: {
-    marginTop: 22,
+  progressFill: {
+    height: '100%',
+    backgroundColor: '#F2C52E',
+    borderRadius: 4,
   },
 });

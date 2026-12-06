@@ -1,11 +1,12 @@
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
-  BarChart3,
+  BarChart2,
   BookOpen,
-  ClipboardCheck,
+  CheckCircle2,
   Home,
-  UserRound,
+  User,
 } from 'lucide-react-native';
 import { useTheme } from '../providers/ThemeProvider';
 import { HomeScreen } from '../../features/home/screens/HomeScreen';
@@ -19,21 +20,43 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 
 function renderTabIcon(
   routeName: keyof MainTabParamList,
-  color: string,
-  size: number,
+  focused: boolean,
+  activeBg: string,
+  activeColor: string,
+  inactiveColor: string,
 ) {
+  const color = focused ? activeColor : inactiveColor;
+  const size = 20;
+
+  let icon: React.ReactNode;
   switch (routeName) {
     case 'HomeTab':
-      return <Home size={size} color={color} />;
+      icon = <Home size={size} color={color} strokeWidth={2} />;
+      break;
     case 'LearnTab':
-      return <BookOpen size={size} color={color} />;
+      icon = <BookOpen size={size} color={color} strokeWidth={2} />;
+      break;
     case 'PracticeTab':
-      return <ClipboardCheck size={size} color={color} />;
+      icon = <CheckCircle2 size={size} color={color} strokeWidth={2} />;
+      break;
     case 'ProgressTab':
-      return <BarChart3 size={size} color={color} />;
+      icon = <BarChart2 size={size} color={color} strokeWidth={2} />;
+      break;
     case 'ProfileTab':
-      return <UserRound size={size} color={color} />;
+      icon = <User size={size} color={color} strokeWidth={2} />;
+      break;
   }
+
+  return (
+    <View
+      style={[
+        styles.iconPill,
+        focused ? { backgroundColor: activeBg } : undefined,
+      ]}
+    >
+      {icon}
+    </View>
+  );
 }
 
 export function MainTabNavigator() {
@@ -43,20 +66,28 @@ export function MainTabNavigator() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: theme.colors.primaryDeep,
+        tabBarActiveTintColor: theme.colors.text,
         tabBarInactiveTintColor: theme.colors.muted,
-        tabBarIcon: ({ color, size }) => renderTabIcon(route.name, color, size),
+        tabBarIcon: ({ focused }) =>
+          renderTabIcon(
+            route.name,
+            focused,
+            theme.colors.primary,
+            '#181818',
+            theme.colors.muted,
+          ),
         tabBarStyle: {
           backgroundColor: theme.colors.surface,
           borderTopColor: theme.colors.border,
           borderTopWidth: 1,
-          height: 64,
+          height: 68,
           paddingTop: 6,
           paddingBottom: 8,
         },
         tabBarLabelStyle: {
           fontFamily: theme.fontFamily.semiBold,
           fontSize: 11,
+          marginTop: 2,
         },
       })}
     >
@@ -68,12 +99,12 @@ export function MainTabNavigator() {
       <Tab.Screen
         name="LearnTab"
         component={LearnScreen}
-        options={{ title: 'Learn' }}
+        options={{ title: 'Courses' }}
       />
       <Tab.Screen
         name="PracticeTab"
         component={PracticeScreen}
-        options={{ title: 'Practice' }}
+        options={{ title: 'Quizzes' }}
       />
       <Tab.Screen
         name="ProgressTab"
@@ -88,3 +119,13 @@ export function MainTabNavigator() {
     </Tab.Navigator>
   );
 }
+
+const styles = StyleSheet.create({
+  iconPill: {
+    width: 42,
+    height: 30,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

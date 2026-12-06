@@ -1,518 +1,554 @@
 import React, { useState } from 'react';
 import {
-  Linking,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
+  TextInput,
   View,
 } from 'react-native';
-import { useQuery } from '@tanstack/react-query';
-import type { CompositeScreenProps } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { Bell, CheckCircle2, ChevronRight, Search, Star } from 'lucide-react-native';
+import { AppText } from '../../../components/ui/AppText';
+import { CourseThumbnail } from '../../../components/ui/CourseThumbnail';
 import {
-  BookOpen,
-  ClipboardCheck,
-  FileText,
-  Megaphone,
-  MessageCircle,
-  PlayCircle,
-  Sparkles,
-  Timer,
-} from 'lucide-react-native';
+  UI_COURSES,
+  UI_FACULTY,
+  UI_QUIZZES,
+  UI_USER,
+} from '../../../data/mock/uiScreensData';
 import type {
   MainTabParamList,
   RootStackParamList,
 } from '../../../app/navigation/types';
-import { useTheme } from '../../../app/providers/ThemeProvider';
-import { ErrorState, Skeleton } from '../../../components/feedback/FeedbackStates';
-import { AppScreen } from '../../../components/layout/AppScreen';
-import { SearchField } from '../../../components/ui/AppInput';
-import { AppText } from '../../../components/ui/AppText';
-import { Avatar, SectionHeader } from '../../../components/ui/SectionHeader';
-import { CategoryChip } from '../../../components/ui/CategoryChip';
-import { CourseCard } from '../../../components/ui/CourseCard';
-import { appConfig } from '../../../core/config/appConfig';
-import { normalizeError } from '../../../core/errors/appError';
-import { useAppStore } from '../../../core/state/appStore';
-import { queryKeys } from '../../../data/queryKeys';
-import { courseRepository } from '../../../data/mock/mockRepositories';
-import type { SubjectCategory } from '../../../domain/models/academy';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'HomeTab'>,
   NativeStackScreenProps<RootStackParamList>
 >;
 
-const QUICK_SUBJECTS: SubjectCategory[] = [
-  'Science',
-  'Physics',
-  'Biology',
-  'Chemistry',
-  'Mathematics',
-  'English',
-  'Test Prep',
-];
+const HOME_CATEGORIES = ['All', 'Matric', 'FSc', 'ECAT', 'English'];
 
 export function HomeScreen({ navigation }: Props) {
-  const theme = useTheme();
-  const session = useAppStore(state => state.session);
-  const guestBookmarks = useAppStore(state => state.guestBookmarks);
-  const toggleGuestBookmark = useAppStore(state => state.toggleGuestBookmark);
-  const [searchDraft, setSearchDraft] = useState('');
+  const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
 
-  const featuredQuery = useQuery({
-    queryKey: queryKeys.courses.featured,
-    queryFn: () => courseRepository.listFeaturedCourses(),
-  });
+  const popularCourses =
+    selectedCategory === 'All'
+      ? UI_COURSES
+      : UI_COURSES.filter(c => c.category === selectedCategory);
 
-  const announcementsQuery = useQuery({
-    queryKey: queryKeys.courses.announcements,
-    queryFn: () => courseRepository.listAnnouncements(),
-  });
-
-  const isGuest = session?.kind !== 'authenticated';
-
-  const handleRefresh = () => {
-    featuredQuery.refetch();
-    announcementsQuery.refetch();
-  };
+  const upcomingQuizzes = UI_QUIZZES.filter(q => q.status === 'upcoming').slice(0, 3);
 
   return (
-    <AppScreen
-      scroll
-      refreshing={featuredQuery.isRefetching}
-      onRefresh={handleRefresh}
-    >
-      {/* Top Greeting Header */}
-      <View style={styles.headerRow}>
-        <View style={styles.headerText}>
-          <AppText variant="caption" color={theme.colors.primaryDeep}>
-            {isGuest ? 'GUEST EXPLORER MODE' : 'REGISTERED LEARNER'}
-          </AppText>
-          <AppText variant="screenTitle">Dreams Academy</AppText>
-        </View>
-        <Pressable
-          onPress={() => navigation.navigate('ProfileTab')}
-          accessibilityRole="button"
-          accessibilityLabel="Open profile"
-        >
-          <Avatar name="Guest Learner" highlighted />
-        </Pressable>
-      </View>
-
-      {/* Search Entry */}
-      <SearchField
-        value={searchDraft}
-        onChangeText={setSearchDraft}
-        placeholder="Search Physics, STS, JST, Notes..."
-        onSubmitEditing={() => {
-          navigation.navigate('LearnTab', { initialSection: 'batches' });
-        }}
-        containerStyle={styles.searchBox}
-      />
-
-      {/* Discovery Hero Card */}
-      <View
-        style={[
-          styles.heroCard,
-          {
-            backgroundColor: theme.colors.brandBlack,
-            borderColor: theme.colors.brandCharcoal,
-            borderRadius: theme.radius.lg,
-          },
-        ]}
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
+      <StatusBar barStyle="dark-content" />
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scroll}
       >
-        <View style={styles.heroTop}>
-          <View
-            style={[
-              styles.heroPill,
-              {
-                backgroundColor: theme.colors.brandCharcoal,
-                borderRadius: theme.radius.pill,
-              },
-            ]}
+        {/* Top Greeting Row */}
+        <View style={styles.topRow}>
+          <Pressable
+            onPress={() => navigation.navigate('ProfileTab')}
+            style={styles.userRow}
           >
-            <Sparkles size={13} color={theme.colors.primary} />
-            <AppText
-              variant="caption"
-              color={theme.colors.primary}
-              style={styles.heroPillText}
-            >
-              STBB • STS / IBA Sukkur • JST / PST
+            <View style={styles.avatar}>
+              <AppText variant="cardTitle" color="#181818" style={styles.avatarText}>
+                {UI_USER.initials}
+              </AppText>
+            </View>
+            <View>
+              <AppText variant="caption" color="#737373">
+                Good morning
+              </AppText>
+              <AppText variant="sectionTitle" color="#181818" style={styles.userName}>
+                {UI_USER.name}
+              </AppText>
+            </View>
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigation.navigate('Notifications')}
+            style={styles.bellBtn}
+            accessibilityLabel="Notifications"
+          >
+            <Bell size={20} color="#181818" strokeWidth={2} />
+          </Pressable>
+        </View>
+
+        {/* Search Input */}
+        <View style={styles.searchBox}>
+          <Search size={18} color="#8E8E8E" />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            onSubmitEditing={() =>
+              navigation.navigate('LearnTab', { categoryFilter: selectedCategory })
+            }
+            placeholder="Search courses, teachers, notes"
+            placeholderTextColor="#8E8E8E"
+            style={styles.searchInput}
+          />
+        </View>
+
+        {/* Continue Learning Hero Card */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroDecorCircle} />
+          <View style={styles.heroBadge}>
+            <AppText variant="caption" color="#181818" style={styles.heroBadgeText}>
+              Continue learning
             </AppText>
           </View>
-        </View>
+          <AppText variant="sectionTitle" color="#FFFFFF" style={styles.heroTitle}>
+            Matric Mathematics
+          </AppText>
+          <AppText variant="bodySmall" color="#B5B5B5" style={styles.heroSub}>
+            Lecture 12: Quadratic equations
+          </AppText>
 
-        <AppText variant="sectionTitle" color="#FFFFFF" style={styles.heroTitle}>
-          Start Learning Science & Exam Prep
-        </AppText>
-        <AppText variant="bodySmall" color="#B5B5B5" style={styles.heroDesc}>
-          Watch public lectures, revise with STBB notes, and test yourself with
-          daily MCQs.
-        </AppText>
+          <View style={styles.heroTrack}>
+            <View style={styles.heroFill} />
+          </View>
 
-        <View style={styles.heroActions}>
           <Pressable
             onPress={() =>
-              navigation.navigate('LearnTab', { initialSection: 'batches' })
-            }
-            accessibilityRole="button"
-            style={[
-              styles.heroPrimaryBtn,
-              {
-                backgroundColor: theme.colors.primary,
-                borderRadius: theme.radius.sm,
-              },
-            ]}
-          >
-            <AppText variant="label" color={theme.colors.onPrimary}>
-              Explore Batches
-            </AppText>
-          </Pressable>
-          <Pressable
-            onPress={() =>
-              navigation.navigate('PracticeTab', { initialSection: 'quizzes' })
-            }
-            accessibilityRole="button"
-            style={[
-              styles.heroSecondaryBtn,
-              {
-                borderColor: '#444444',
-                borderRadius: theme.radius.sm,
-              },
-            ]}
-          >
-            <AppText variant="label" color="#FFFFFF">
-              Daily Quiz
-            </AppText>
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Quick Access Grid */}
-      <SectionHeader title="Quick Access" style={styles.sectionSpacer} />
-      <View style={styles.quickGrid}>
-        <QuickActionTile
-          label="Videos"
-          subtitle="Lectures"
-          icon={<PlayCircle size={22} color={theme.colors.primaryDeep} />}
-          onPress={() =>
-            navigation.navigate('LearnTab', { initialSection: 'videos' })
-          }
-        />
-        <QuickActionTile
-          label="Notes"
-          subtitle="PDF & Diagrams"
-          icon={<FileText size={22} color={theme.colors.primaryDeep} />}
-          onPress={() =>
-            navigation.navigate('LearnTab', { initialSection: 'notes' })
-          }
-        />
-        <QuickActionTile
-          label="Daily Quiz"
-          subtitle="Quick MCQs"
-          icon={<ClipboardCheck size={22} color={theme.colors.primaryDeep} />}
-          onPress={() =>
-            navigation.navigate('PracticeTab', { initialSection: 'quizzes' })
-          }
-        />
-        <QuickActionTile
-          label="Mock Tests"
-          subtitle="Timed Prep"
-          icon={<Timer size={22} color={theme.colors.primaryDeep} />}
-          onPress={() =>
-            navigation.navigate('PracticeTab', { initialSection: 'tests' })
-          }
-        />
-      </View>
-
-      {/* Subject Shortcuts */}
-      <SectionHeader
-        title="Subjects & Targets"
-        actionLabel="All"
-        onActionPress={() =>
-          navigation.navigate('LearnTab', { initialSection: 'batches' })
-        }
-        style={styles.sectionSpacer}
-      />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chipsScroll}
-      >
-        {QUICK_SUBJECTS.map(subject => (
-          <CategoryChip
-            key={subject}
-            label={subject}
-            onPress={() =>
-              navigation.navigate('LearnTab', {
-                initialSection: 'batches',
-                initialCategory: subject,
+              navigation.navigate('LessonPlayer', {
+                courseId: 'matric-math',
+                title: 'Lecture 12: Quadratic equations',
+                subtitle: 'Sir Ahmed Raza · Chapter 4',
+                durationLabel: '24:05',
               })
             }
-            leftIcon={<BookOpen size={14} color={theme.colors.primaryDeep} />}
-            style={styles.chipItem}
-          />
-        ))}
-      </ScrollView>
-
-      {/* Featured Batches */}
-      <SectionHeader
-        title="Featured Batches"
-        subtitle="Curated from Dreams Virtual Academy"
-        actionLabel="See all"
-        onActionPress={() =>
-          navigation.navigate('LearnTab', { initialSection: 'batches' })
-        }
-        style={styles.sectionSpacer}
-      />
-
-      {featuredQuery.isLoading ? (
-        <View style={styles.skeletonGroup}>
-          <Skeleton height={160} borderRadius={16} />
-          <Skeleton height={160} borderRadius={16} />
-        </View>
-      ) : featuredQuery.isError ? (
-        <ErrorState
-          message={normalizeError(featuredQuery.error).message}
-          onRetry={() => featuredQuery.refetch()}
-        />
-      ) : (
-        (featuredQuery.data ?? []).map(course => (
-          <CourseCard
-            key={course.id}
-            course={course}
-            bookmarked={guestBookmarks.includes(course.id)}
-            onToggleBookmark={() => toggleGuestBookmark(course.id)}
-            onPress={() =>
-              navigation.navigate('CourseDetail', { courseId: course.id })
-            }
-          />
-        ))
-      )}
-
-      {/* Academy Announcements */}
-      <SectionHeader title="Academy Notices" style={styles.sectionSpacer} />
-      {(announcementsQuery.data ?? []).map(notice => (
-        <View
-          key={notice.id}
-          style={[
-            styles.noticeCard,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-              borderRadius: theme.radius.md,
-            },
-          ]}
-        >
-          <View style={styles.noticeHeader}>
-            <Megaphone size={16} color={theme.colors.primaryDeep} />
-            <AppText
-              variant="caption"
-              color={theme.colors.primaryDeep}
-              style={styles.noticeTag}
-            >
-              {notice.publishedLabel}
+            style={({ pressed }) => [
+              styles.resumeBtn,
+              pressed && { opacity: 0.9 },
+            ]}
+          >
+            <AppText variant="bodyMedium" color="#181818" style={styles.resumeText}>
+              Resume
             </AppText>
-          </View>
-          <AppText variant="cardTitle" style={styles.noticeTitle}>
-            {notice.title}
-          </AppText>
-          <AppText variant="bodySmall" muted>
-            {notice.body}
-          </AppText>
+          </Pressable>
         </View>
-      ))}
 
-      {/* Support Card */}
-      <Pressable
-        onPress={() => {
-          Linking.openURL(appConfig.whatsappSupportUrl).catch(() => {});
-        }}
-        accessibilityRole="button"
-        accessibilityLabel="Contact academy admission support on WhatsApp"
-        style={[
-          styles.supportCard,
-          {
-            backgroundColor: theme.colors.primarySoft,
-            borderColor: theme.colors.primary,
-            borderRadius: theme.radius.md,
-          },
-        ]}
-      >
-        <MessageCircle size={22} color={theme.colors.primaryDeep} />
-        <View style={styles.supportText}>
-          <AppText variant="cardTitle">Need Batch or Admission Help?</AppText>
-          <AppText variant="bodySmall" muted>
-            Reach Dreams Academy support on WhatsApp for fees & timings.
+        {/* Categories */}
+        <AppText variant="sectionTitle" color="#181818" style={styles.sectionTitle}>
+          Categories
+        </AppText>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.catRow}
+        >
+          {HOME_CATEGORIES.map(cat => {
+            const active = selectedCategory === cat;
+            return (
+              <Pressable
+                key={cat}
+                onPress={() => setSelectedCategory(cat)}
+                style={[
+                  styles.catPill,
+                  active && styles.catPillActive,
+                ]}
+              >
+                <AppText
+                  variant="bodySmall"
+                  color={active ? '#FFFFFF' : '#181818'}
+                  style={styles.catText}
+                >
+                  {cat}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {/* Popular Courses */}
+        <View style={styles.sectionHeader}>
+          <AppText variant="sectionTitle" color="#181818">
+            Popular courses
           </AppText>
+          <Pressable onPress={() => navigation.navigate('LearnTab')} hitSlop={8}>
+            <AppText variant="bodySmall" color="#9A7400" style={styles.seeAll}>
+              See all
+            </AppText>
+          </Pressable>
         </View>
-      </Pressable>
-    </AppScreen>
-  );
-}
 
-function QuickActionTile({
-  label,
-  subtitle,
-  icon,
-  onPress,
-}: {
-  label: string;
-  subtitle: string;
-  icon: React.ReactNode;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${label} - ${subtitle}`}
-      style={({ pressed }) => [
-        styles.quickTile,
-        {
-          backgroundColor: pressed
-            ? theme.colors.surfaceElevated
-            : theme.colors.surface,
-          borderColor: theme.colors.border,
-          borderRadius: theme.radius.md,
-        },
-      ]}
-    >
-      <View
-        style={[
-          styles.quickIconWrap,
-          { backgroundColor: theme.colors.primarySoft },
-        ]}
-      >
-        {icon}
-      </View>
-      <AppText variant="cardTitle" style={styles.quickLabel}>
-        {label}
-      </AppText>
-      <AppText variant="caption" muted>
-        {subtitle}
-      </AppText>
-    </Pressable>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.coursesRow}
+        >
+          {popularCourses.map(course => (
+            <Pressable
+              key={course.id}
+              onPress={() =>
+                navigation.navigate('CourseDetail', { courseId: course.id })
+              }
+              style={styles.courseCard}
+            >
+              <CourseThumbnail
+                letter={course.letter}
+                color={course.thumbColor}
+                textColor={course.thumbTextColor}
+                size={196}
+                height={112}
+                borderRadius={14}
+                style={styles.courseThumb}
+              />
+              <AppText
+                variant="cardTitle"
+                color="#181818"
+                numberOfLines={1}
+                style={styles.courseTitle}
+              >
+                {course.title}
+              </AppText>
+              <AppText variant="caption" color="#737373" style={styles.courseTeacher}>
+                {course.teacherName}
+              </AppText>
+              <View style={styles.courseFooter}>
+                <AppText variant="cardTitle" color="#181818">
+                  {course.priceLabel}
+                </AppText>
+                <View style={styles.ratingRow}>
+                  <Star size={13} color="#F2C52E" fill="#F2C52E" />
+                  <AppText variant="caption" color="#737373" style={styles.ratingText}>
+                    {course.rating.toFixed(1)}
+                  </AppText>
+                </View>
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
+
+        {/* Top Faculty */}
+        <View style={styles.sectionHeader}>
+          <AppText variant="sectionTitle" color="#181818">
+            Top faculty
+          </AppText>
+          <Pressable onPress={() => navigation.navigate('FacultyList')} hitSlop={8}>
+            <AppText variant="bodySmall" color="#9A7400" style={styles.seeAll}>
+              See all
+            </AppText>
+          </Pressable>
+        </View>
+
+        <View style={styles.facultyRow}>
+          {UI_FACULTY.slice(0, 4).map(teacher => (
+            <Pressable
+              key={teacher.id}
+              onPress={() =>
+                navigation.navigate('FacultyProfile', { facultyId: teacher.id })
+              }
+              style={styles.facultyItem}
+            >
+              <View style={styles.facultyCircle}>
+                <AppText variant="sectionTitle" color="#181818">
+                  {teacher.initials}
+                </AppText>
+              </View>
+              <AppText
+                variant="caption"
+                color="#181818"
+                align="center"
+                numberOfLines={2}
+                style={styles.facultyName}
+              >
+                {teacher.name}
+              </AppText>
+            </Pressable>
+          ))}
+        </View>
+
+        {/* Upcoming Quizzes */}
+        <AppText variant="sectionTitle" color="#181818" style={styles.sectionTitle}>
+          Upcoming quizzes
+        </AppText>
+
+        <View style={styles.quizContainer}>
+          {upcomingQuizzes.map((quiz, idx) => (
+            <Pressable
+              key={quiz.id}
+              onPress={() => navigation.navigate('QuizRunner', { quizId: quiz.id })}
+              style={[
+                styles.quizRow,
+                idx < upcomingQuizzes.length - 1 && styles.quizDivider,
+              ]}
+            >
+              <View style={styles.quizIconBox}>
+                <CheckCircle2 size={20} color="#181818" strokeWidth={2} />
+              </View>
+              <View style={styles.quizBody}>
+                <AppText variant="cardTitle" color="#181818">
+                  {quiz.title}
+                </AppText>
+                <AppText variant="caption" color="#737373">
+                  {idx === 0
+                    ? 'Tomorrow, 4:00 PM'
+                    : idx === 1
+                    ? 'Fri, 6:00 PM'
+                    : 'Sun, 5:00 PM'}
+                </AppText>
+              </View>
+              <ChevronRight size={18} color="#737373" />
+            </Pressable>
+          ))}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  headerRow: {
+  safe: {
+    flex: 1,
+    backgroundColor: '#FAFAFA',
+  },
+  scroll: {
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 28,
+  },
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 14,
+    marginBottom: 16,
   },
-  headerText: {
-    flex: 1,
+  userRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#F2C52E',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    fontFamily: 'Manrope-Bold',
+  },
+  userName: {
+    fontSize: 18,
+    lineHeight: 22,
+  },
+  bellBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EAEAEA',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   searchBox: {
-    marginBottom: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EAEAEA',
+    borderRadius: 16,
+    height: 48,
+    paddingHorizontal: 14,
+    marginBottom: 18,
+    gap: 10,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: 'Manrope-Regular',
+    fontSize: 14,
+    color: '#181818',
+    paddingVertical: 0,
   },
   heroCard: {
-    padding: 18,
-    borderWidth: 1,
+    backgroundColor: '#1C1C21',
+    borderRadius: 22,
+    padding: 20,
+    overflow: 'hidden',
+    marginBottom: 22,
   },
-  heroTop: {
-    flexDirection: 'row',
+  heroDecorCircle: {
+    position: 'absolute',
+    width: 156,
+    height: 156,
+    borderRadius: 78,
+    backgroundColor: '#F2C52E',
+    right: -34,
+    top: -26,
+  },
+  heroBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FDF4D0',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
     marginBottom: 12,
   },
-  heroPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  heroPillText: {
-    marginLeft: 6,
+  heroBadgeText: {
+    fontFamily: 'Manrope-SemiBold',
+    fontSize: 12,
   },
   heroTitle: {
-    marginBottom: 6,
+    fontSize: 21,
+    lineHeight: 26,
+    marginBottom: 4,
   },
-  heroDesc: {
-    lineHeight: 20,
+  heroSub: {
     marginBottom: 16,
   },
-  heroActions: {
-    flexDirection: 'row',
-    gap: 10,
+  heroTrack: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#3A3A40',
+    marginBottom: 18,
+    overflow: 'hidden',
   },
-  heroPrimaryBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 11,
-    minHeight: 42,
-    justifyContent: 'center',
+  heroFill: {
+    width: '58%',
+    height: '100%',
+    backgroundColor: '#F2C52E',
+    borderRadius: 3,
   },
-  heroSecondaryBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 11,
-    minHeight: 42,
-    borderWidth: 1,
-    justifyContent: 'center',
-  },
-  sectionSpacer: {
-    marginTop: 22,
-    marginBottom: 12,
-  },
-  quickGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  quickTile: {
-    width: '48.4%',
-    borderWidth: 1,
-    padding: 14,
-  },
-  quickIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+  resumeBtn: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#F2C52E',
+    borderRadius: 14,
+    paddingHorizontal: 30,
+    height: 42,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  resumeText: {
+    fontFamily: 'Manrope-Bold',
+    fontSize: 14,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    marginBottom: 12,
+  },
+  catRow: {
+    gap: 10,
+    paddingBottom: 20,
+  },
+  catPill: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EAEAEA',
+    borderRadius: 16,
+    paddingHorizontal: 18,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  catPillActive: {
+    backgroundColor: '#181818',
+    borderColor: '#181818',
+  },
+  catText: {
+    fontFamily: 'Manrope-SemiBold',
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  seeAll: {
+    fontFamily: 'Manrope-SemiBold',
+  },
+  coursesRow: {
+    gap: 14,
+    paddingBottom: 22,
+  },
+  courseCard: {
+    width: 220,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#EFEFEF',
+  },
+  courseThumb: {
     marginBottom: 10,
   },
-  quickLabel: {
+  courseTitle: {
     fontSize: 15,
     marginBottom: 2,
   },
-  chipsScroll: {
-    paddingVertical: 2,
-  },
-  chipItem: {
-    marginRight: 8,
-  },
-  skeletonGroup: {
-    gap: 12,
-  },
-  noticeCard: {
-    borderWidth: 1,
-    padding: 14,
+  courseTeacher: {
     marginBottom: 10,
   },
-  noticeHeader: {
+  courseFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 6,
+    justifyContent: 'space-between',
   },
-  noticeTag: {
-    marginLeft: 6,
+  ratingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
-  noticeTitle: {
-    marginBottom: 4,
+  ratingText: {
+    fontFamily: 'Manrope-SemiBold',
   },
-  supportCard: {
+  facultyRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 24,
+  },
+  facultyItem: {
+    width: '23%',
+    alignItems: 'center',
+  },
+  facultyCircle: {
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    backgroundColor: '#F2C52E',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  facultyName: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontFamily: 'Manrope-Medium',
+  },
+  quizContainer: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    paddingHorizontal: 14,
     borderWidth: 1,
-    padding: 16,
-    marginTop: 12,
+    borderColor: '#EFEFEF',
+  },
+  quizRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    paddingVertical: 14,
+    gap: 12,
   },
-  supportText: {
+  quizDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#F2F2F2',
+  },
+  quizIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#FDF4D0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quizBody: {
     flex: 1,
-    marginLeft: 12,
   },
 });

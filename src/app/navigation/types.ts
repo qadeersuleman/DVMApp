@@ -10,6 +10,7 @@ export type MainTabParamList = {
     | {
         initialSection?: LearnSectionTab;
         initialCategory?: SubjectCategory;
+        categoryFilter?: string;
       }
     | undefined;
   PracticeTab:
@@ -27,16 +28,63 @@ export type RootStackParamList = {
   Welcome: undefined;
   Login: undefined;
   Register: undefined;
+  OtpVerification: {
+    phone: string;
+    fullName?: string;
+    level?: string;
+  };
   MainTabs: NavigatorScreenParams<MainTabParamList>;
   CourseDetail: { courseId: string };
   LessonPlayer: {
+    courseId?: string;
     title: string;
     subtitle: string;
     durationLabel: string;
-    language: string;
-    summary: string;
-    keyPoints: string[];
-    isPublic: boolean;
+    language?: string;
+    summary?: string;
+    keyPoints?: string[];
+    isPublic?: boolean;
+  };
+  FacultyList: undefined;
+  FacultyProfile: { facultyId: string };
+  NotesLibrary: undefined;
+  NotesViewer: {
+    noteId?: string;
+    title: string;
+    subject?: string;
   };
   QuizRunner: { quizId: string };
+  QuizResult: {
+    quizId: string;
+    quizTitle: string;
+    score: number;
+    totalQuestions: number;
+    wrongCount: number;
+    timeTaken: string;
+  };
+  CourseProgress: { courseId: string };
+  StreakAttendance: undefined;
+  Certificates: undefined;
+  Checkout: { courseIds?: string[] } | undefined;
+  PaymentMethod: {
+    totalAmount: number;
+    courseTitles: string[];
+  };
+  PaymentConfirm: {
+    method: 'jazzcash' | 'easypaisa';
+    totalAmount: number;
+    courseTitles: string[];
+  };
+  PaymentSuccess: {
+    method: 'jazzcash' | 'easypaisa';
+    totalAmount: number;
+    transactionId: string;
+    dateLabel: string;
+    courseCount: number;
+  };
+  PaymentHistory: undefined;
+  EditProfile: undefined;
+  Settings: undefined;
+  Notifications: undefined;
+  HelpSupport: undefined;
 };

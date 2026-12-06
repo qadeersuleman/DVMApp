@@ -1,540 +1,277 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   FlatList,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
+  TextInput,
   View,
 } from 'react-native';
-import { useQuery } from '@tanstack/react-query';
-import type { CompositeScreenProps } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { FileText, Lock, Play, Sparkles } from 'lucide-react-native';
+import { Search, SlidersHorizontal, Star } from 'lucide-react-native';
+import { AppText } from '../../../components/ui/AppText';
+import { CourseThumbnail } from '../../../components/ui/CourseThumbnail';
+import { UI_COURSES } from '../../../data/mock/uiScreensData';
 import type {
-  LearnSectionTab,
   MainTabParamList,
   RootStackParamList,
 } from '../../../app/navigation/types';
-import { useTheme } from '../../../app/providers/ThemeProvider';
-import {
-  EmptyState,
-  ErrorState,
-  Skeleton,
-} from '../../../components/feedback/FeedbackStates';
-import { AppScreen } from '../../../components/layout/AppScreen';
-import { AppButton } from '../../../components/ui/AppButton';
-import { SearchField } from '../../../components/ui/AppInput';
-import { AppText } from '../../../components/ui/AppText';
-import { BottomSheet } from '../../../components/ui/BottomSheet';
-import { CategoryChip } from '../../../components/ui/CategoryChip';
-import { CourseCard } from '../../../components/ui/CourseCard';
-import { normalizeError } from '../../../core/errors/appError';
-import { useDebounce } from '../../../core/hooks/useCommon';
-import { useAppStore } from '../../../core/state/appStore';
-import { SUBJECT_CATEGORIES } from '../../../data/mock/mockAcademyData';
-import {
-  courseRepository,
-  notesRepository,
-  videoRepository,
-} from '../../../data/mock/mockRepositories';
-import { queryKeys } from '../../../data/queryKeys';
-import type { StudyNote, SubjectCategory } from '../../../domain/models/academy';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'LearnTab'>,
   NativeStackScreenProps<RootStackParamList>
 >;
 
+const FILTER_CATEGORIES = ['All', 'Matric', 'FSc', 'ECAT', 'English'];
+
 export function LearnScreen({ navigation, route }: Props) {
-  const theme = useTheme();
-  const [section, setSection] = useState<LearnSectionTab>(
-    route.params?.initialSection ?? 'batches',
-  );
-  const [category, setCategory] = useState<SubjectCategory>(
-    route.params?.initialCategory ?? 'All',
-  );
   const [search, setSearch] = useState('');
-  const debouncedSearch = useDebounce(search, 280);
+  const [selectedCategory, setSelectedCategory] = useState(
+    route.params?.categoryFilter || 'All',
+  );
 
-  const [selectedNote, setSelectedNote] = useState<StudyNote | null>(null);
-  const [guestGateVisible, setGuestGateVisible] = useState(false);
-
-  const guestBookmarks = useAppStore(state => state.guestBookmarks);
-  const toggleGuestBookmark = useAppStore(state => state.toggleGuestBookmark);
-
-  useEffect(() => {
-    if (route.params?.initialSection) {
-      setSection(route.params.initialSection);
-    }
-    if (route.params?.initialCategory) {
-      setCategory(route.params.initialCategory);
-    }
-  }, [route.params?.initialCategory, route.params?.initialSection]);
-
-  const coursesQuery = useQuery({
-    queryKey: queryKeys.courses.list({
-      search: debouncedSearch,
-      category,
-      page: 1,
-    }),
-    queryFn: () =>
-      courseRepository.listCourses({
-        search: debouncedSearch,
-        category,
-        page: 1,
-        pageSize: 20,
-      }),
-    enabled: section === 'batches',
+  const filtered = UI_COURSES.filter(course => {
+    const matchesCat =
+      selectedCategory === 'All' || course.category === selectedCategory;
+    const q = search.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      course.title.toLowerCase().includes(q) ||
+      course.teacherName.toLowerCase().includes(q);
+    return matchesCat && matchesSearch;
   });
 
-  const videosQuery = useQuery({
-    queryKey: queryKeys.videos.list({ search: debouncedSearch, category }),
-    queryFn: () =>
-      videoRepository.listVideos({ search: debouncedSearch, category }),
-    enabled: section === 'videos',
-  });
-
-  const notesQuery = useQuery({
-    queryKey: queryKeys.notes.list({
-      search: debouncedSearch,
-      subject: category,
-    }),
-    queryFn: () =>
-      notesRepository.listNotes({ search: debouncedSearch, subject: category }),
-    enabled: section === 'notes',
-  });
-
-  const clearFilters = () => {
-    setSearch('');
-    setCategory('All');
-  };
+  const countText =
+    selectedCategory === 'All' && !search.trim()
+      ? '24 courses found'
+      : `${filtered.length} courses found`;
 
   return (
-    <AppScreen padded={false}>
-      <View style={styles.topArea}>
-        <AppText variant="screenTitle" style={styles.screenTitle}>
-          Learn
-        </AppText>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
+      <StatusBar barStyle="dark-content" />
 
-        {/* Segmented Control */}
-        <View
-          style={[
-            styles.segmentWrap,
-            {
-              backgroundColor: theme.colors.surfaceElevated,
-              borderColor: theme.colors.border,
-              borderRadius: theme.radius.md,
-            },
-          ]}
-        >
-          {(
-            [
-              { key: 'batches', label: 'Batches' },
-              { key: 'videos', label: 'Videos' },
-              { key: 'notes', label: 'Notes' },
-            ] as const
-          ).map(tab => {
-            const active = section === tab.key;
-            return (
+      <FlatList
+        data={filtered}
+        keyExtractor={item => item.id}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={
+          <View>
+            <AppText variant="screenTitle" color="#181818" style={styles.title}>
+              All courses
+            </AppText>
+
+            <View style={styles.searchRow}>
+              <View style={styles.searchBox}>
+                <Search size={18} color="#8E8E8E" />
+                <TextInput
+                  value={search}
+                  onChangeText={setSearch}
+                  placeholder="Search"
+                  placeholderTextColor="#8E8E8E"
+                  style={styles.searchInput}
+                />
+              </View>
               <Pressable
-                key={tab.key}
-                onPress={() => setSection(tab.key)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                style={[
-                  styles.segmentBtn,
-                  {
-                    backgroundColor: active
-                      ? theme.colors.brandBlack
-                      : 'transparent',
-                    borderRadius: theme.radius.sm,
-                  },
-                ]}
+                onPress={() => navigation.navigate('NotesLibrary')}
+                style={styles.filterBtn}
+                accessibilityLabel="Open notes library"
               >
-                <AppText
-                  variant="label"
-                  color={active ? theme.colors.primary : theme.colors.muted}
-                >
-                  {tab.label}
-                </AppText>
+                <SlidersHorizontal size={20} color="#FFFFFF" />
               </Pressable>
-            );
-          })}
-        </View>
-
-        <SearchField
-          value={search}
-          onChangeText={setSearch}
-          placeholder={`Search ${section}...`}
-          containerStyle={styles.searchField}
-        />
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipsRow}
-        >
-          {SUBJECT_CATEGORIES.map(cat => (
-            <CategoryChip
-              key={cat}
-              label={cat}
-              selected={category === cat}
-              onPress={() => setCategory(cat)}
-              style={styles.chipSpacing}
-            />
-          ))}
-        </ScrollView>
-      </View>
-
-      {/* Section Content */}
-      {section === 'batches' ? (
-        coursesQuery.isLoading ? (
-          <View style={styles.listPad}>
-            <Skeleton height={160} borderRadius={16} />
-            <Skeleton height={160} borderRadius={16} />
-          </View>
-        ) : coursesQuery.isError ? (
-          <View style={styles.listPad}>
-            <ErrorState
-              message={normalizeError(coursesQuery.error).message}
-              onRetry={() => coursesQuery.refetch()}
-            />
-          </View>
-        ) : (
-          <FlatList
-            data={coursesQuery.data?.items ?? []}
-            keyExtractor={item => item.id}
-            contentContainerStyle={styles.listPad}
-            showsVerticalScrollIndicator={false}
-            ListEmptyComponent={
-              <EmptyState
-                title="No matching batches"
-                description="Try clearing your search or switching subject filters."
-                actionLabel="Clear filters"
-                onActionPress={clearFilters}
-              />
-            }
-            renderItem={({ item }) => (
-              <CourseCard
-                course={item}
-                bookmarked={guestBookmarks.includes(item.id)}
-                onToggleBookmark={() => toggleGuestBookmark(item.id)}
-                onPress={() =>
-                  navigation.navigate('CourseDetail', { courseId: item.id })
-                }
-              />
-            )}
-          />
-        )
-      ) : null}
-
-      {section === 'videos' ? (
-        videosQuery.isLoading ? (
-          <View style={styles.listPad}>
-            <Skeleton height={110} borderRadius={16} />
-            <Skeleton height={110} borderRadius={16} />
-          </View>
-        ) : videosQuery.isError ? (
-          <View style={styles.listPad}>
-            <ErrorState
-              message={normalizeError(videosQuery.error).message}
-              onRetry={() => videosQuery.refetch()}
-            />
-          </View>
-        ) : (
-          <FlatList
-            data={videosQuery.data ?? []}
-            keyExtractor={item => item.id}
-            contentContainerStyle={styles.listPad}
-            showsVerticalScrollIndicator={false}
-            ListEmptyComponent={
-              <EmptyState
-                title="No lectures found"
-                description="Try another topic keyword or select All subjects."
-                actionLabel="Clear filters"
-                onActionPress={clearFilters}
-              />
-            }
-            renderItem={({ item }) => {
-              const isPublic = item.accessPolicy === 'public';
-              return (
-                <Pressable
-                  onPress={() => {
-                    if (!isPublic) {
-                      setGuestGateVisible(true);
-                      return;
-                    }
-                    navigation.navigate('LessonPlayer', {
-                      title: item.title,
-                      subtitle: `${item.category} • ${item.topicTag}`,
-                      durationLabel: item.durationLabel,
-                      language: item.language,
-                      summary: item.description,
-                      keyPoints: item.keyTakeaways,
-                      isPublic: true,
-                    });
-                  }}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [
-                    styles.itemCard,
-                    {
-                      backgroundColor: pressed
-                        ? theme.colors.surfaceElevated
-                        : theme.colors.surface,
-                      borderColor: theme.colors.border,
-                      borderRadius: theme.radius.md,
-                    },
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.videoIcon,
-                      {
-                        backgroundColor: isPublic
-                          ? theme.colors.brandBlack
-                          : theme.colors.surfaceElevated,
-                      },
-                    ]}
-                  >
-                    {isPublic ? (
-                      <Play size={18} color={theme.colors.primary} />
-                    ) : (
-                      <Lock size={18} color={theme.colors.muted} />
-                    )}
-                  </View>
-                  <View style={styles.itemBody}>
-                    <AppText variant="cardTitle" numberOfLines={2}>
-                      {item.title}
-                    </AppText>
-                    <AppText variant="caption" muted style={styles.itemMeta}>
-                      {item.category} • {item.durationLabel} • {item.language}
-                    </AppText>
-                  </View>
-                </Pressable>
-              );
-            }}
-          />
-        )
-      ) : null}
-
-      {section === 'notes' ? (
-        notesQuery.isLoading ? (
-          <View style={styles.listPad}>
-            <Skeleton height={110} borderRadius={16} />
-            <Skeleton height={110} borderRadius={16} />
-          </View>
-        ) : notesQuery.isError ? (
-          <View style={styles.listPad}>
-            <ErrorState
-              message={normalizeError(notesQuery.error).message}
-              onRetry={() => notesQuery.refetch()}
-            />
-          </View>
-        ) : (
-          <FlatList
-            data={notesQuery.data ?? []}
-            keyExtractor={item => item.id}
-            contentContainerStyle={styles.listPad}
-            showsVerticalScrollIndicator={false}
-            ListEmptyComponent={
-              <EmptyState
-                title="No notes available"
-                description="Try clearing filters to browse all public study notes."
-                actionLabel="Clear filters"
-                onActionPress={clearFilters}
-              />
-            }
-            renderItem={({ item }) => {
-              const isPublic = item.accessPolicy === 'public';
-              return (
-                <Pressable
-                  onPress={() => {
-                    if (!isPublic) {
-                      setGuestGateVisible(true);
-                      return;
-                    }
-                    setSelectedNote(item);
-                  }}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [
-                    styles.itemCard,
-                    {
-                      backgroundColor: pressed
-                        ? theme.colors.surfaceElevated
-                        : theme.colors.surface,
-                      borderColor: theme.colors.border,
-                      borderRadius: theme.radius.md,
-                    },
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.videoIcon,
-                      { backgroundColor: theme.colors.primarySoft },
-                    ]}
-                  >
-                    {isPublic ? (
-                      <FileText size={18} color={theme.colors.primaryDeep} />
-                    ) : (
-                      <Lock size={18} color={theme.colors.muted} />
-                    )}
-                  </View>
-                  <View style={styles.itemBody}>
-                    <AppText variant="cardTitle" numberOfLines={2}>
-                      {item.title}
-                    </AppText>
-                    <AppText variant="caption" muted style={styles.itemMeta}>
-                      {item.resourceType} • {item.fileSizeLabel} •{' '}
-                      {item.classOrExam}
-                    </AppText>
-                  </View>
-                </Pressable>
-              );
-            }}
-          />
-        )
-      ) : null}
-
-      {/* Note Preview Bottom Sheet */}
-      <BottomSheet
-        visible={selectedNote !== null}
-        onClose={() => setSelectedNote(null)}
-        title={selectedNote?.title}
-      >
-        {selectedNote ? (
-          <View style={styles.sheetGap}>
-            <AppText variant="caption" color={theme.colors.primaryDeep}>
-              {selectedNote.resourceType} • {selectedNote.subject} •{' '}
-              {selectedNote.fileSizeLabel}
-            </AppText>
-            <View
-              style={[
-                styles.noteExcerptBox,
-                {
-                  backgroundColor: theme.colors.surfaceElevated,
-                  borderColor: theme.colors.border,
-                  borderRadius: theme.radius.md,
-                },
-              ]}
-            >
-              <AppText variant="body">{selectedNote.previewExcerpt}</AppText>
             </View>
-            <AppButton
-              label="Close Preview"
-              onPress={() => setSelectedNote(null)}
-              variant="primary"
-              fullWidth
-            />
-          </View>
-        ) : null}
-      </BottomSheet>
 
-      {/* Guest Gate Bottom Sheet */}
-      <BottomSheet
-        visible={guestGateVisible}
-        onClose={() => setGuestGateVisible(false)}
-        title="Enrolled Batch Resource"
-      >
-        <View style={styles.sheetGap}>
-          <View
-            style={[
-              styles.gateInfo,
-              {
-                backgroundColor: theme.colors.primarySoft,
-                borderRadius: theme.radius.md,
-              },
-            ]}
-          >
-            <Sparkles size={18} color={theme.colors.primaryDeep} />
-            <AppText variant="bodySmall" style={styles.gateInfoText}>
-              This item belongs to an enrolled batch. Guest mode lets you
-              explore all public previews; sign in will unlock enrolled content
-              once Supabase is connected.
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.catRow}
+            >
+              {FILTER_CATEGORIES.map(cat => {
+                const active = selectedCategory === cat;
+                return (
+                  <Pressable
+                    key={cat}
+                    onPress={() => setSelectedCategory(cat)}
+                    style={[styles.catPill, active && styles.catPillActive]}
+                  >
+                    <AppText
+                      variant="bodySmall"
+                      color={active ? '#FFFFFF' : '#181818'}
+                      style={styles.catText}
+                    >
+                      {cat}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <AppText variant="caption" color="#737373" style={styles.countText}>
+              {countText}
             </AppText>
           </View>
-          <AppButton
-            label="Got it"
-            onPress={() => setGuestGateVisible(false)}
-            variant="primary"
-            fullWidth
-          />
-        </View>
-      </BottomSheet>
-    </AppScreen>
+        }
+        renderItem={({ item }) => (
+          <Pressable
+            onPress={() =>
+              navigation.navigate('CourseDetail', { courseId: item.id })
+            }
+            style={styles.card}
+          >
+            <CourseThumbnail
+              letter={item.letter}
+              color={item.thumbColor}
+              textColor={item.thumbTextColor}
+              size={92}
+              borderRadius={16}
+            />
+            <View style={styles.cardBody}>
+              <View style={styles.badge}>
+                <AppText variant="caption" color="#181818" style={styles.badgeText}>
+                  Video + Notes
+                </AppText>
+              </View>
+              <AppText variant="cardTitle" color="#181818" numberOfLines={1}>
+                {item.title}
+              </AppText>
+              <AppText variant="caption" color="#737373" style={styles.teacher}>
+                {item.teacherName}
+              </AppText>
+              <View style={styles.cardFooter}>
+                <AppText variant="cardTitle" color="#181818">
+                  {item.priceLabel}
+                </AppText>
+                <View style={styles.ratingRow}>
+                  <Star size={13} color="#F2C52E" fill="#F2C52E" />
+                  <AppText variant="caption" color="#737373" style={styles.ratingText}>
+                    {item.rating.toFixed(1)}
+                  </AppText>
+                </View>
+              </View>
+            </View>
+          </Pressable>
+        )}
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  topArea: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-  },
-  screenTitle: {
-    marginBottom: 12,
-  },
-  segmentWrap: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    padding: 4,
-    marginBottom: 12,
-  },
-  segmentBtn: {
+  safe: {
     flex: 1,
-    minHeight: 38,
+    backgroundColor: '#FAFAFA',
+  },
+  listContent: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 24,
+  },
+  title: {
+    fontSize: 26,
+    marginBottom: 14,
+  },
+  searchRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 10,
+    marginBottom: 14,
   },
-  searchField: {
-    marginBottom: 12,
-  },
-  chipsRow: {
-    paddingBottom: 10,
-  },
-  chipSpacing: {
-    marginRight: 8,
-  },
-  listPad: {
-    paddingHorizontal: 16,
-    paddingTop: 6,
-    paddingBottom: 28,
+  searchBox: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EAEAEA',
+    borderRadius: 16,
+    height: 48,
+    paddingHorizontal: 14,
     gap: 10,
   },
-  itemCard: {
-    borderWidth: 1,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
+  searchInput: {
+    flex: 1,
+    fontFamily: 'Manrope-Regular',
+    fontSize: 14,
+    color: '#181818',
+    paddingVertical: 0,
   },
-  videoIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+  filterBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: '#181818',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
   },
-  itemBody: {
-    flex: 1,
+  catRow: {
+    gap: 10,
+    paddingBottom: 14,
   },
-  itemMeta: {
-    marginTop: 4,
-  },
-  sheetGap: {
-    gap: 14,
-  },
-  noteExcerptBox: {
+  catPill: {
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    padding: 14,
+    borderColor: '#EAEAEA',
+    borderRadius: 16,
+    paddingHorizontal: 18,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  gateInfo: {
-    padding: 14,
+  catPillActive: {
+    backgroundColor: '#181818',
+    borderColor: '#181818',
+  },
+  catText: {
+    fontFamily: 'Manrope-SemiBold',
+  },
+  countText: {
+    marginBottom: 12,
+  },
+  card: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 12,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#EFEFEF',
+    gap: 14,
+    alignItems: 'center',
   },
-  gateInfoText: {
+  cardBody: {
     flex: 1,
-    marginLeft: 10,
+  },
+  badge: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FDF4D0',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    marginBottom: 6,
+  },
+  badgeText: {
+    fontSize: 11,
+    fontFamily: 'Manrope-SemiBold',
+  },
+  teacher: {
+    marginTop: 2,
+    marginBottom: 8,
+  },
+  cardFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  ratingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  ratingText: {
+    fontFamily: 'Manrope-SemiBold',
   },
 });

@@ -1,201 +1,296 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
-  ArrowLeft,
-  CheckCircle2,
-  Pause,
-  Play,
-  Volume2,
-} from 'lucide-react-native';
-import type { RootStackParamList } from '../../../app/navigation/types';
-import { useTheme } from '../../../app/providers/ThemeProvider';
-import { AppScreen } from '../../../components/layout/AppScreen';
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { ChevronLeft, FileText, Pause, Play } from 'lucide-react-native';
 import { AppText } from '../../../components/ui/AppText';
-import { ProgressBar } from '../../../components/ui/ProgressBar';
+import type { RootStackParamList } from '../../../app/navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LessonPlayer'>;
 
+const LECTURE_ITEMS = [
+  { id: 'l1', title: 'Real numbers', meta: '18:40', type: 'doc' as const, playing: false },
+  { id: 'l2', title: 'Factorisation', meta: '21:30', type: 'doc' as const, playing: false },
+  { id: 'l3', title: 'Quadratic equations', meta: '24:05', type: 'play' as const, playing: true },
+  { id: 'l4', title: 'Practice session 1', meta: '32:10', type: 'doc' as const, playing: false },
+  { id: 'l5', title: 'Chapter 4 notes (PDF)', meta: '1.2 MB', type: 'pdf' as const, playing: false },
+];
+
 export function LessonPlayerScreen({ navigation, route }: Props) {
-  const theme = useTheme();
-  const { title, subtitle, durationLabel, language, summary, keyPoints } =
-    route.params;
+  const title = route.params?.title || 'Lecture 12: Quadratic equations';
+  const subtitle = route.params?.subtitle || 'Sir Ahmed Raza · Chapter 4';
+  const durationLabel = route.params?.durationLabel || '24:05';
   const [isPlaying, setIsPlaying] = useState(false);
+  const [activeTab, setActiveTab] = useState<'Lectures' | 'Notes' | 'Q&A'>('Lectures');
 
   return (
-    <AppScreen
-      scroll
-      header={
-        <View style={styles.topBar}>
-          <Pressable
-            onPress={() => navigation.goBack()}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel="Back from lesson player"
-            style={styles.backBtn}
-          >
-            <ArrowLeft size={22} color={theme.colors.text} />
-          </Pressable>
-          <AppText variant="cardTitle" numberOfLines={1} style={styles.topTitle}>
-            Lesson Player
-          </AppText>
-        </View>
-      }
-    >
-      {/* Minimal-chrome Video Stage */}
-      <View
-        style={[
-          styles.playerStage,
-          {
-            backgroundColor: theme.colors.brandBlack,
-            borderRadius: theme.radius.lg,
-          },
-        ]}
-      >
-        <View style={styles.stageTop}>
-          <AppText variant="caption" color={theme.colors.primary}>
-            PUBLIC PREVIEW • {language}
-          </AppText>
-          <Volume2 size={18} color="#B5B5B5" />
-        </View>
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.safe}>
+      <StatusBar barStyle="light-content" />
+
+      {/* Video Stage */}
+      <View style={styles.playerStage}>
+        <Pressable
+          onPress={() => navigation.goBack()}
+          style={styles.backBtn}
+          accessibilityLabel="Go back"
+        >
+          <ChevronLeft size={20} color="#FFFFFF" />
+        </Pressable>
 
         <Pressable
-          onPress={() => setIsPlaying(p => !p)}
-          accessibilityRole="button"
-          accessibilityLabel={isPlaying ? 'Pause lecture' : 'Play lecture'}
-          style={[
-            styles.playCircle,
-            { backgroundColor: theme.colors.primary },
-          ]}
+          onPress={() => setIsPlaying(prev => !prev)}
+          style={styles.playBtn}
         >
           {isPlaying ? (
-            <Pause size={28} color={theme.colors.onPrimary} />
+            <Pause size={28} color="#181818" fill="#181818" />
           ) : (
-            <Play size={28} color={theme.colors.onPrimary} />
+            <Play size={28} color="#181818" fill="#181818" />
           )}
         </Pressable>
 
-        <View style={styles.stageBottom}>
-          <AppText variant="caption" color="#FFFFFF" style={styles.stageStatus}>
-            {isPlaying
-              ? 'Playing preview stream placeholder...'
-              : 'Tap play to preview lecture'}
+        <View style={styles.scrubberRow}>
+          <AppText variant="caption" color="#FFFFFF">
+            12:20
           </AppText>
-          <ProgressBar progress={isPlaying ? 0.35 : 0.1} height={6} />
-          <View style={styles.timeRow}>
-            <AppText variant="caption" color="#B5B5B5">
-              {isPlaying ? '04:12' : '00:00'}
-            </AppText>
-            <AppText variant="caption" color="#B5B5B5">
-              {durationLabel}
-            </AppText>
+          <View style={styles.track}>
+            <View style={styles.fill} />
           </View>
+          <AppText variant="caption" color="#FFFFFF">
+            {durationLabel}
+          </AppText>
         </View>
       </View>
 
-      <View style={styles.content}>
-        <AppText variant="caption" color={theme.colors.primaryDeep}>
-          {subtitle}
-        </AppText>
-        <AppText variant="screenTitle" style={styles.title}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.body}
+      >
+        <AppText variant="sectionTitle" color="#181818" style={styles.title}>
           {title}
         </AppText>
-        <AppText variant="body" muted>
-          {summary}
+        <AppText variant="bodySmall" color="#737373" style={styles.subtitle}>
+          {subtitle}
         </AppText>
 
-        <View
-          style={[
-            styles.notesBox,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-              borderRadius: theme.radius.md,
-            },
-          ]}
-        >
-          <AppText variant="cardTitle" style={styles.notesTitle}>
-            Key Lecture Takeaways
-          </AppText>
-          {keyPoints.map((pt, idx) => (
-            <View key={idx} style={styles.pointRow}>
-              <CheckCircle2 size={16} color={theme.colors.success} />
-              <AppText variant="bodySmall" style={styles.pointText}>
-                {pt}
-              </AppText>
-            </View>
-          ))}
+        {/* Tabs */}
+        <View style={styles.tabsRow}>
+          {(['Lectures', 'Notes', 'Q&A'] as const).map(tab => {
+            const active = activeTab === tab;
+            return (
+              <Pressable
+                key={tab}
+                onPress={() => setActiveTab(tab)}
+                style={[styles.tabPill, active && styles.tabPillActive]}
+              >
+                <AppText
+                  variant="bodySmall"
+                  color={active ? '#FFFFFF' : '#181818'}
+                  style={styles.bold}
+                >
+                  {tab}
+                </AppText>
+              </Pressable>
+            );
+          })}
         </View>
-      </View>
-    </AppScreen>
+
+        {activeTab === 'Lectures' ? (
+          <View style={styles.card}>
+            {LECTURE_ITEMS.map((item, idx) => (
+              <Pressable
+                key={item.id}
+                onPress={() => {
+                  if (item.type === 'pdf') {
+                    navigation.navigate('NotesViewer', {
+                      title: 'Chapter 4 notes',
+                    });
+                  }
+                }}
+                style={[
+                  styles.row,
+                  idx < LECTURE_ITEMS.length - 1 && styles.rowDivider,
+                ]}
+              >
+                <View style={styles.iconBox}>
+                  {item.type === 'play' ? (
+                    <Play size={16} color="#181818" />
+                  ) : (
+                    <FileText size={16} color="#181818" />
+                  )}
+                </View>
+                <View style={styles.rowBody}>
+                  <AppText variant="bodyMedium" color="#181818" style={styles.bold}>
+                    {item.title}
+                  </AppText>
+                  <AppText variant="caption" color="#737373">
+                    {item.meta}
+                  </AppText>
+                </View>
+                {item.playing ? (
+                  <View style={styles.playingPill}>
+                    <AppText variant="caption" color="#181818" style={styles.bold}>
+                      Playing
+                    </AppText>
+                  </View>
+                ) : null}
+              </Pressable>
+            ))}
+          </View>
+        ) : activeTab === 'Notes' ? (
+          <Pressable
+            onPress={() =>
+              navigation.navigate('NotesViewer', { title: 'Chapter 4 notes' })
+            }
+            style={styles.card}
+          >
+            <AppText variant="cardTitle" color="#181818">
+              Chapter 4 notes (PDF)
+            </AppText>
+            <AppText variant="caption" color="#737373" style={{ marginTop: 4 }}>
+              Tap to open Quadratic equations formula sheet & solved examples (14 pages).
+            </AppText>
+          </Pressable>
+        ) : (
+          <View style={styles.card}>
+            <AppText variant="cardTitle" color="#181818">
+              Teacher Q&A
+            </AppText>
+            <AppText variant="caption" color="#737373" style={{ marginTop: 4 }}>
+              Ask Sir Ahmed Raza a question about this lecture. Responses arrive within 24 hours.
+            </AppText>
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-  },
-  topTitle: {
+  safe: {
     flex: 1,
+    backgroundColor: '#FAFAFA',
   },
   playerStage: {
-    height: 220,
-    padding: 16,
-    justifyContent: 'space-between',
-    marginBottom: 18,
-  },
-  stageTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    height: 250,
+    backgroundColor: '#0A0A0A',
+    justifyContent: 'center',
     alignItems: 'center',
+    paddingTop: 32,
   },
-  playCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignSelf: 'center',
+  backBtn: {
+    position: 'absolute',
+    top: 46,
+    left: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.16)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stageBottom: {
-    gap: 6,
+  playBtn: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: '#F2C52E',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingLeft: 3,
   },
-  stageStatus: {
-    marginBottom: 2,
-  },
-  timeRow: {
+  scrubberRow: {
+    position: 'absolute',
+    bottom: 14,
+    left: 16,
+    right: 16,
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
   },
-  content: {
-    gap: 8,
+  track: {
+    flex: 1,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: '#3A3A3A',
+    overflow: 'hidden',
+  },
+  fill: {
+    width: '50%',
+    height: '100%',
+    backgroundColor: '#F2C52E',
+  },
+  body: {
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 28,
   },
   title: {
+    fontSize: 22,
+    lineHeight: 28,
     marginBottom: 4,
   },
-  notesBox: {
-    borderWidth: 1,
-    padding: 16,
-    marginTop: 12,
-    gap: 10,
+  subtitle: {
+    marginBottom: 16,
   },
-  notesTitle: {
-    marginBottom: 2,
-  },
-  pointRow: {
+  tabsRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    gap: 10,
+    marginBottom: 16,
   },
-  pointText: {
+  tabPill: {
+    paddingHorizontal: 20,
+    height: 36,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EAEAEA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabPillActive: {
+    backgroundColor: '#181818',
+    borderColor: '#181818',
+  },
+  bold: {
+    fontFamily: 'Manrope-SemiBold',
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#EFEFEF',
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    gap: 12,
+  },
+  rowDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#F2F2F2',
+  },
+  iconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: '#FDF4D0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowBody: {
     flex: 1,
-    marginLeft: 8,
+  },
+  playingPill: {
+    backgroundColor: '#FDF4D0',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
 });
